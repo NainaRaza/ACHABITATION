@@ -2,9 +2,16 @@
 /** @typedef {import("./types.js").AppState} AppState */
 import { state } from "./state.js";
 
+function defaultApiBaseUrl() {
+    const location = window.location;
+    const localStaticFrontend = ["localhost", "127.0.0.1"].includes(location.hostname)
+        && location.port !== "8080";
+    return localStaticFrontend ? "http://localhost:8080/api/v1" : "/api/v1";
+}
+
 export const API_BASE_URL = window.ACHABITATION_API_BASE_URL
     || localStorage.getItem("achabitation.apiBaseUrl")
-    || "http://localhost:8080/api/v1";
+    || defaultApiBaseUrl();
 export const API = API_BASE_URL.replace(/\/$/, "");
 
 const CSRF_COOKIE_NAME = "XSRF-TOKEN";

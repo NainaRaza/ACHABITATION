@@ -198,3 +198,9 @@ docs/ROADMAP.md
 ## Intégration continue
 
 Le workflow GitHub Actions `.github/workflows/ci.yml` exécute les tests backend, les tests frontend, les E2E Playwright, les tests Android et les contrôles de sécurité.
+
+## Bêta privée via ngrok
+
+Pour une bêta privée, Spring Boot peut servir simultanément le frontend et l'API sur le port 8080. Le profil `beta` utilise PostgreSQL Supabase et désactive l'envoi d'emails.
+
+Procédure détaillée : `docs/NGROK_BETA.md`.
