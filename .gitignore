@@ -41,3 +41,6 @@ docs/PREPROD_P0_P3_STATUS.md
 !backend-api/src/main/resources/db/
 !backend-api/src/main/resources/db/migration/
 !backend-api/src/main/resources/db/migration/*.sql
+
+# Journaux locaux
+*.log
