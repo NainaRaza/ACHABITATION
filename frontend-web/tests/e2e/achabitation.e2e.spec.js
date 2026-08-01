@@ -15,7 +15,12 @@ async function openAccountPanel(page) {
 }
 
 async function closeAccountPanel(page) {
-  await page.click("#closeProfilePanelBtn");
+  const profilePanel = page.locator("#profilePanel");
+
+  if (await profilePanel.isVisible()) {
+    await page.click("#closeProfilePanelBtn");
+  }
+
   await expect(page.locator("#dashboardTab")).toHaveClass(/active/);
 }
 
@@ -181,6 +186,10 @@ test("logout appelle le backend et nettoie la session locale", async ({ page }) 
   await page.fill("#registerDisplayName", "Logout");
   await page.fill("#registerPassword", "password123");
   await page.click("#createUserBtn");
+  await expect(page.locator("#messageBox")).toContainText("Compte créé");
+
+  await openAccountPanel(page);
+  await expect(page.locator("#accountLoggedInPanel")).toBeVisible();
   await expect(page.locator("#logoutUserBtn")).toBeVisible();
 
   await page.click("#logoutUserBtn");
