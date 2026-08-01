@@ -149,7 +149,7 @@ fun LoadingOverlay(loading: Boolean) {
         Surface(color = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f), modifier = Modifier.fillMaxSize()) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                 ElevatedCard {
-                    Text("Synchronisation…", modifier = Modifier.padding(20.dp), style = MaterialTheme.typography.titleMedium)
+                    Text("Chargement…", modifier = Modifier.padding(20.dp), style = MaterialTheme.typography.titleMedium)
                 }
             }
         }
@@ -172,7 +172,7 @@ fun StatusMessages(state: AppUiState, clear: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(text, modifier = Modifier.weight(1f))
-                TextButton(onClick = clear) { Text("OK") }
+                TextButton(onClick = clear) { Text("Fermer") }
             }
         }
     }

@@ -34,12 +34,12 @@ data class ExportPreview(
 )
 
 enum class TripTab(val label: String) {
-    Overview("Vue"),
-    Persons("Personnes"),
+    Overview("Aperçu"),
+    Persons("Participant·es"),
     Expenses("Dépenses"),
-    Summary("Résumé"),
+    Summary("Soldes"),
     Invitations("Invitations"),
-    Audit("Audit")
+    Audit("Historique")
 }
 
 class MainViewModel : AndroidViewModel {
@@ -185,7 +185,7 @@ class MainViewModel : AndroidViewModel {
         loadTripData(updated.id)
     }
 
-    fun joinTripByCode(code: String) = runTask("Voyage rejoint. Choisis maintenant ton guest ou ajoute-toi directement.") {
+    fun joinTripByCode(code: String) = runTask("Voyage rejoint. Rattache ton compte à une personne ou ajoute-toi.") {
         val trip = api.joinTripByCode(JoinTripByCodeRequest(invitationCode = code.trim(), applyProfileToGuest = false))
         loadDashboardData()
         selectTripInternal(trip, TripTab.Persons)
@@ -270,7 +270,7 @@ class MainViewModel : AndroidViewModel {
         loadTripData(trip.id)
     }
 
-    fun linkGuest(personId: String, applyProfile: Boolean) = runTask("Guest lié à ton compte.") {
+    fun linkGuest(personId: String, applyProfile: Boolean) = runTask("Personne rattachée à ton compte.") {
         val trip = requireSelectedTrip()
         api.linkCurrentUser(trip.id, personId, LinkGuestRequest(applyProfileToGuest = applyProfile))
         loadProfileOnly()

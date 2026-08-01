@@ -215,7 +215,7 @@ GET    /api/v1/trips/{tripId}/exports/summary.csv
 POST /api/v1/trips/{tripId}/persons/current-user
 ```
 
-Cette route crée une personne directement liée au compte authentifié. Si `applyProfileToPerson=true`, les données du profil utilisateur sont copiées vers la personne créée. Sinon, la personne est créée en mode `AVERAGE`, ce qui permet un ajout valide même si le profil ne contient pas encore de RAV exploitable.
+Cette route crée une personne directement liée au compte authentifié. Si `applyProfileToPerson=true`, les données du profil utilisateur sont copiées vers la personne créée. Sinon, la personne est créée en mode `AVERAGE`, ce qui permet un ajout valide sans RAV exploitable dans le profil.
 
 ## OpenAPI / Swagger
 

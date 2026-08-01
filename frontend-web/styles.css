@@ -286,3 +286,35 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     color: #9a3412;
     font-weight: 700;
 }
+
+button:disabled {
+    opacity: .48;
+    cursor: not-allowed;
+}
+button:disabled:hover {
+    background: var(--primary);
+}
+button.secondary:disabled:hover,
+.tab:disabled:hover {
+    background: #eef2f7;
+}
+.tab:disabled {
+    color: var(--muted);
+    background: #f8fafc;
+}
+
+.removable-badge {
+    gap: 6px;
+}
+.badge-remove {
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: currentColor;
+    line-height: 1;
+}
+.badge-remove:hover {
+    background: rgba(15, 23, 42, .1);
+}

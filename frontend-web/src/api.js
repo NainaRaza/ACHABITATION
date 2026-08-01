@@ -1,3 +1,5 @@
+// @ts-check
+/** @typedef {import("./types.js").AppState} AppState */
 import { state } from "./state.js";
 
 export const API_BASE_URL = window.ACHABITATION_API_BASE_URL

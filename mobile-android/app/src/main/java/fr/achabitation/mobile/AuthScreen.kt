@@ -87,6 +87,7 @@ fun AuthScreen(vm: MainViewModel) {
     var displayName by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var registerMode by remember { mutableStateOf(false) }
+    var apiConfigVisible by remember { mutableStateOf(false) }
 
     LazyColumn(modifier = Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item { Spacer(modifier = Modifier.height(16.dp)) }
@@ -94,7 +95,6 @@ fun AuthScreen(vm: MainViewModel) {
             ElevatedCard(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
                 Column(modifier = Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Achabitation", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
-                    Text("Application mobile de partage de dépenses avec contraintes RAV.")
                 }
             }
         }
@@ -103,18 +103,20 @@ fun AuthScreen(vm: MainViewModel) {
             ElevatedCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(if (registerMode) "Créer un compte" else "Connexion", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text(
-                        if (BuildConfig.DEBUG) "Sur émulateur Android, le backend local Spring Boot se joint via 10.0.2.2."
-                        else "En version release, l’API doit être exposée en HTTPS.",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                    OutlinedTextField(
-                        value = state.baseUrl,
-                        onValueChange = vm::updateBaseUrl,
-                        label = { Text("URL API") },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true
-                    )
+                    if (BuildConfig.DEBUG) {
+                        TextButton(onClick = { apiConfigVisible = !apiConfigVisible }) {
+                            Text(if (apiConfigVisible) "Masquer la configuration API" else "Configuration API")
+                        }
+                        if (apiConfigVisible) {
+                            OutlinedTextField(
+                                value = state.baseUrl,
+                                onValueChange = vm::updateBaseUrl,
+                                label = { Text("URL API") },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true
+                            )
+                        }
+                    }
                     OutlinedTextField(
                         value = email,
                         onValueChange = { email = it },
@@ -164,7 +166,7 @@ fun SessionExpiredScaffold(vm: MainViewModel) {
                 ElevatedCard(modifier = Modifier.fillMaxWidth().padding(20.dp)) {
                     Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text("Session expirée", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                        Text("Ta session locale a été nettoyée. Reconnecte-toi pour récupérer tes voyages et tes dépenses.")
+                        Text("Reconnecte-toi.")
                         Button(modifier = Modifier.fillMaxWidth(), onClick = vm::acknowledgeSessionExpired) {
                             Text("Retour à la connexion")
                         }

@@ -4,6 +4,13 @@
 export function install(ctx) {
     const { state, writeJson, asArray, api, fetchBlob, $, showMessage, showApiError, money, dateFr, selectedCurrency, canonicalConstraintName, constraintKey } = ctx;
 
+const invitationRoleLabel = role => ({
+    OWNER: "Propriétaire",
+    ADMIN: "Admin",
+    READ_ONLY: "Lecture seule",
+    PARTICIPANT: "Participant"
+}[role] || role);
+
 ctx.loadInvitations = async function (render = true) {
     if (!state.selectedTrip?.id || !state.user?.userId) {
         state.invitations = [];
@@ -54,13 +61,13 @@ ctx.renderInvitations = function () {
         return;
     }
     if (!state.invitations.length) {
-        container.innerHTML = `<p class="small">Aucune invitation visible. Seuls owner/admin peuvent les gérer.</p>`;
+        container.innerHTML = `<p class="small">Aucune invitation.</p>`;
         return;
     }
     container.innerHTML = state.invitations.map(invitation => `
         <div class="list-item">
             <strong>${ctx.escapeHtml(invitation.code)}</strong>
-            <span class="small">Rôle : ${ctx.escapeHtml(invitation.roleToGrant)} · Expire : ${dateFr((invitation.expiresAt || "").slice(0,10))} · ${invitation.revoked ? "Révoquée" : invitation.usable ? "Active" : "Expirée"}</span>
+            <span class="small">Rôle : ${ctx.escapeHtml(invitationRoleLabel(invitation.roleToGrant))} · Expire : ${dateFr((invitation.expiresAt || "").slice(0,10))} · ${invitation.revoked ? "Révoquée" : invitation.usable ? "Active" : "Expirée"}</span>
             <div class="row-actions"><button type="button" class="danger small-button" data-revoke-invite="${ctx.escapeHtml(invitation.id)}">Révoquer</button></div>
         </div>
     `).join("");

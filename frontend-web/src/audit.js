@@ -4,6 +4,22 @@
 export function install(ctx) {
     const { state, writeJson, asArray, api, fetchBlob, $, showMessage, showApiError, money, dateFr, selectedCurrency, canonicalConstraintName, constraintKey } = ctx;
 
+const auditActionLabel = action => ({
+    TRIP_CREATED: "Voyage créé",
+    TRIP_UPDATED: "Voyage modifié",
+    TRIP_MEMBER_JOINED: "Membre ajouté",
+    PERSON_CREATED: "Personne ajoutée",
+    PERSON_UPDATED: "Personne modifiée",
+    PERSON_DISABLED: "Personne désactivée",
+    PERSON_LINKED_TO_USER: "Compte rattaché",
+    EXPENSE_CREATED: "Dépense ajoutée",
+    EXPENSE_UPDATED: "Dépense modifiée",
+    EXPENSE_DELETED: "Dépense supprimée",
+    INVITATION_CREATED: "Invitation créée",
+    INVITATION_REVOKED: "Invitation révoquée",
+    EXPORT_GENERATED: "Export généré"
+}[action] || "Modification");
+
 ctx.loadAuditLogs = async function (render = true) {
     if (!state.selectedTrip?.id) return;
     try {
@@ -26,9 +42,8 @@ ctx.renderAuditLogs = function () {
     }
     list.innerHTML = state.auditLogs.map(log => `
         <div class="audit-item">
-            <strong>${ctx.escapeHtml(log.action || "ACTION")}</strong>
-            <p class="small">${new Date(log.createdAt).toLocaleString("fr-FR")} · ${ctx.escapeHtml(log.entityType || "")}</p>
-            <p>${ctx.escapeHtml(log.description || "")}</p>
+            <strong>${ctx.escapeHtml(log.description || auditActionLabel(log.action))}</strong>
+            <p class="small">${ctx.escapeHtml(auditActionLabel(log.action))} · ${new Date(log.createdAt).toLocaleString("fr-FR")}</p>
         </div>
     `).join("");
 };

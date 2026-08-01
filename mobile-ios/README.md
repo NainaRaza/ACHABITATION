@@ -1,15 +1,30 @@
 # Application iOS ACHABITATION
 
-Dossier réservé à la future application iOS.
+Ce dossier est réservé au client iOS.
 
-La cible prévue est une application cliente qui consommera uniquement l’API exposée par `backend-api`. Aucune logique de calcul RAV ne doit être recodée côté iOS : l’application mobile doit appeler les endpoints REST du backend.
+Le client iOS doit consommer l’API REST exposée par `backend-api`. Les calculs RAV et soldes restent côté backend.
 
-Statut actuel : dossier préparatoire vide.
+## Principes techniques
 
-Priorités lorsque le développement iOS commencera :
+- DTO alignés sur `backend-api/src/main/java/fr/achabitation/api/dto`.
+- Token stocké dans le Keychain.
+- HTTP refusé hors environnement de développement.
+- Aucun recalcul métier côté iOS.
 
-- aligner les DTO avec `backend-api/src/main/java/fr/achabitation/api/dto` ;
-- stocker le token dans le Keychain ;
-- refuser le HTTP hors environnement de développement ;
-- couvrir auth, voyages, personnes, dépenses, résumé, invitations, exports et audit ;
-- ajouter des tests unitaires et UI.
+## Parcours à couvrir
+
+- authentification ;
+- voyages ;
+- personnes ;
+- dépenses ;
+- résumé ;
+- invitations ;
+- exports ;
+- audit.
+
+## Tests attendus
+
+- tests unitaires des modèles et clients API ;
+- tests UI des parcours critiques ;
+- tests de session expirée ;
+- tests de refus HTTP en release.

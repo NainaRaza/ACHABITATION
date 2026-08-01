@@ -72,7 +72,6 @@ fun HomeScreen(vm: MainViewModel, selected: HomeSection, onSelect: (HomeSection)
     val state = vm.state
     LazyColumn(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { StatusMessages(state, vm::clearMessage) }
-        item { HomeQuickActions(selected = selected, onSelect = onSelect) }
         when (selected) {
             HomeSection.Trips -> homeTripsContent(vm, this, onSelect)
             HomeSection.Create -> item { CreateTripCard(vm) }
@@ -85,42 +84,17 @@ fun HomeScreen(vm: MainViewModel, selected: HomeSection, onSelect: (HomeSection)
 
 fun homeTripsContent(vm: MainViewModel, scope: LazyListScope, onSelect: (HomeSection) -> Unit) = with(scope) {
     val state = vm.state
-    item { WelcomeCard(state) }
+    item { Text("Mes voyages", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }
     item {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
             Button(onClick = { onSelect(HomeSection.Create) }, modifier = Modifier.weight(1f)) { Text("Créer") }
             OutlinedButton(onClick = { onSelect(HomeSection.Join) }, modifier = Modifier.weight(1f)) { Text("Rejoindre") }
         }
     }
-    item { Text("Mes voyages", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }
     if (state.trips.isEmpty()) {
-        item { EmptyCard("Aucun voyage. Crée un voyage ou rejoins-en un avec un code d’invitation.") }
+        item { EmptyCard("Aucun voyage.") }
     } else {
         items(state.trips, key = { it.id }) { trip -> TripListItem(trip, vm) }
-    }
-}
-
-@Composable
-fun HomeQuickActions(selected: HomeSection, onSelect: (HomeSection) -> Unit) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf(HomeSection.Trips, HomeSection.Create, HomeSection.Join, HomeSection.Profile).forEach { section ->
-            if (selected == section) {
-                Button(onClick = { onSelect(section) }, modifier = Modifier.weight(1f)) { Text(section.label, maxLines = 1) }
-            } else {
-                OutlinedButton(onClick = { onSelect(section) }, modifier = Modifier.weight(1f)) { Text(section.label, maxLines = 1) }
-            }
-        }
-    }
-}
-
-@Composable
-fun WelcomeCard(state: AppUiState) {
-    ElevatedCard(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
-        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Bonjour ${state.auth?.displayName ?: ""}".trim(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            Text("Sélectionne un voyage, crée-en un nouveau ou utilise un code d’invitation.")
-            Text("${state.trips.size} voyage(s) disponible(s)", fontWeight = FontWeight.Bold)
-        }
     }
 }
 
@@ -135,8 +109,7 @@ fun TripListItem(trip: TripResponse, vm: MainViewModel) {
                 }
                 AssistChip(onClick = {}, label = { Text(trip.referenceCurrency) })
             }
-            if (trip.customConstraints.isNotEmpty()) Text("Contraintes : ${trip.customConstraints.joinToString()}")
-            Text("Toucher pour ouvrir", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+            if (trip.customConstraints.isNotEmpty()) Text(trip.customConstraints.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
         }
     }
 }
@@ -170,7 +143,7 @@ fun AccountCard(vm: MainViewModel) {
                 OutlinedTextField(email, { email = it }, label = { Text("Email") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 OutlinedTextField(displayName, { displayName = it }, label = { Text("Nom affiché") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 Button(onClick = { vm.updateAccount(email, displayName) }, enabled = email.isNotBlank() && displayName.isNotBlank() && !vm.state.loading) {
-                    Text("Enregistrer le compte")
+                    Text("Enregistrer")
                 }
             }
         }
@@ -261,7 +234,7 @@ fun ProfileCard(vm: MainViewModel) {
                         )
                     },
                     enabled = !vm.state.loading
-                ) { Text("Enregistrer le profil") }
+                ) { Text("Enregistrer") }
                 if (profile.linkedPersons.isNotEmpty()) {
                     Divider()
                     Text("Appliquer ce profil aux personnes liées", fontWeight = FontWeight.Bold)
@@ -281,7 +254,6 @@ fun ProfileCard(vm: MainViewModel) {
 
 @Composable
 fun CreateTripCard(vm: MainViewModel) {
-    var expanded by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("Vacances ${LocalDateLabel.year()}") }
     var startDate by remember { mutableStateOf(todayIso()) }
     var endDate by remember { mutableStateOf(plusDaysIso(7)) }
@@ -290,22 +262,19 @@ fun CreateTripCard(vm: MainViewModel) {
 
     ElevatedCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("Créer un voyage", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                IconButton(onClick = { expanded = !expanded }) { Icon(Icons.Default.Add, contentDescription = "Créer") }
+            Text("Créer un voyage", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            OutlinedTextField(name, { name = it }, label = { Text("Nom") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(startDate, { startDate = it }, label = { Text("Début") }, modifier = Modifier.weight(1f), singleLine = true)
+                OutlinedTextField(endDate, { endDate = it }, label = { Text("Fin") }, modifier = Modifier.weight(1f), singleLine = true)
             }
-            if (expanded) {
-                OutlinedTextField(name, { name = it }, label = { Text("Nom") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(startDate, { startDate = it }, label = { Text("Début") }, modifier = Modifier.weight(1f), singleLine = true)
-                    OutlinedTextField(endDate, { endDate = it }, label = { Text("Fin") }, modifier = Modifier.weight(1f), singleLine = true)
-                }
-                OutlinedTextField(currency, { currency = it.take(3).uppercase() }, label = { Text("Devise") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                OutlinedTextField(constraints, { constraints = it }, label = { Text("Contraintes personnalisées") }, modifier = Modifier.fillMaxWidth())
-                Button(onClick = { vm.createTrip(name, startDate, endDate, currency, constraints) }, enabled = name.isNotBlank() && !vm.state.loading) {
-                    Text("Créer")
-                }
-            }
+            OutlinedTextField(currency, { currency = it.take(3).uppercase() }, label = { Text("Devise") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            OutlinedTextField(constraints, { constraints = it }, label = { Text("Contraintes du voyage") }, modifier = Modifier.fillMaxWidth())
+            Button(
+                onClick = { vm.createTrip(name, startDate, endDate, currency, constraints) },
+                enabled = name.isNotBlank() && !vm.state.loading,
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Créer le voyage") }
         }
     }
 }

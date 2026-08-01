@@ -4,10 +4,17 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "./run-tests.sh",
-    "test:e2e": "playwright test"
+    "test": "sh ./run-tests.sh",
+    "test:e2e": "playwright test",
+    "check:syntax": "node scripts/check-syntax.mjs",
+    "test:unit": "node tests/frontend-smoke.test.mjs && node tests/frontend-expenses.test.mjs && node tests/frontend-ui-structure.test.mjs && node tests/frontend-flow.test.mjs",
+    "typecheck": "tsc --noEmit -p jsconfig.json",
+    "ci": "npm run check:syntax && npm run typecheck && npm run test:unit",
+    "start": "node scripts/static-server.mjs",
+    "dev": "node scripts/static-server.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "^1.61.1"
+    "@playwright/test": "1.61.1",
+    "typescript": "5.9.3"
   }
 }

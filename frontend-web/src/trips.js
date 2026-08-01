@@ -93,9 +93,9 @@ ctx.renderPostJoinClaimPanel = function () {
         return;
     }
 
-    const guests = state.persons.filter(person => person.active !== false && person.guest);
+    const guests = state.persons.filter(person => person.active !== false && person.guest && !person.linkedUserId);
     if (!guests.length) {
-        container.innerHTML = `<div class="list-item"><strong>Aucun guest disponible</strong><span class="small">Crée une nouvelle personne directement liée à ton compte.</span></div>`;
+        container.innerHTML = `<div class="list-item"><strong>Aucune personne disponible</strong><span class="small">Crée une nouvelle personne directement liée à ton compte.</span></div>`;
     } else {
         container.innerHTML = guests.map(person => `
             <div class="list-item claim-guest-item">
@@ -103,7 +103,7 @@ ctx.renderPostJoinClaimPanel = function () {
                     <strong>${ctx.escapeHtml(person.name)}</strong>
                     <span class="small">${(person.presencePeriods || []).map(p => `${dateFr(p.startDate)} → ${dateFr(p.endDate)}`).join(" · ") || "Présence non renseignée"}</span>
                 </div>
-                <button class="secondary small-button" type="button" data-post-join-link="${person.id}">C’est moi</button>
+                <button class="secondary small-button" type="button" data-post-join-link="${person.id}">Rattacher</button>
             </div>
         `).join("");
         container.querySelectorAll("[data-post-join-link]").forEach(button => {
@@ -230,17 +230,26 @@ ctx.renderTrips = function () {
 };
 
 ctx.renderSelectedTrip = function () {
+    const hasTrip = Boolean(state.selectedTrip);
+    ["quickAddExpenseBtn", "quickAddPersonBtn"].forEach(id => {
+        const button = $(id);
+        if (button) button.disabled = !hasTrip;
+    });
+    document.querySelectorAll(".tab").forEach(button => {
+        if (button.dataset.tab !== "dashboard") button.disabled = !hasTrip;
+    });
+    if (!hasTrip && !document.querySelector('[data-tab="dashboard"]')?.classList.contains("active")) {
+        ctx.activateTab("dashboard");
+    }
     if (!state.selectedTrip) {
         $("selectedTripTitle").textContent = "Aucun voyage sélectionné";
-        $("selectedTripMeta").textContent = "Crée ou sélectionne un voyage pour commencer.";
-        if ($("topSelectedTripName")) $("topSelectedTripName").textContent = "Aucun voyage";
+        $("selectedTripMeta").textContent = "Sélectionne un voyage.";
         $("expenseDate").min = "";
         $("expenseDate").max = "";
         return;
     }
     $("selectedTripTitle").textContent = state.selectedTrip.name;
     $("selectedTripMeta").textContent = `${dateFr(state.selectedTrip.startDate)} → ${dateFr(state.selectedTrip.endDate)} · Devise ${state.selectedTrip.referenceCurrency}`;
-    if ($("topSelectedTripName")) $("topSelectedTripName").textContent = state.selectedTrip.name;
     $("expenseCurrency").value = state.selectedTrip.referenceCurrency || "EUR";
     $("expenseDate").min = state.selectedTrip.startDate || "";
     $("expenseDate").max = state.selectedTrip.endDate || "";

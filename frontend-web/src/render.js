@@ -106,9 +106,6 @@ ctx.bindEvents = function () {
 
     $("quickAddExpenseBtn").addEventListener("click", () => ctx.openExpenseForm());
     $("quickAddPersonBtn").addEventListener("click", () => ctx.openPersonForm());
-    $("dashboardAddExpenseBtn").addEventListener("click", () => ctx.openExpenseForm());
-    $("dashboardAddPersonBtn").addEventListener("click", () => ctx.openPersonForm());
-    $("dashboardSummaryBtn").addEventListener("click", () => ctx.activateTab("summary"));
 
     $("addCurrentUserPersonBtn")?.addEventListener("click", () => ctx.createCurrentUserPerson());
     $("showPersonFormBtn").addEventListener("click", () => ctx.openPersonForm());
@@ -122,13 +119,6 @@ ctx.bindEvents = function () {
     $("personWeightMode").addEventListener("change", ctx.updatePersonFieldState);
     $("personAdvancedRav").addEventListener("change", ctx.updatePersonFieldState);
     $("calculateRavBtn").addEventListener("click", ctx.calculateAdvancedRav);
-    $("addCustomConstraintBtn").addEventListener("click", ctx.addCustomConstraintFromForm);
-    $("newCustomConstraintName").addEventListener("keydown", event => {
-        if (event.key === "Enter") {
-            event.preventDefault();
-            ctx.addCustomConstraintFromForm();
-        }
-    });
     $("addPresencePeriodBtn").addEventListener("click", ctx.addPresencePeriodRow);
     $("presencePeriodsRows").addEventListener("click", event => {
         if (event.target.classList.contains("remove-presence-period")) ctx.removePresencePeriodRow(event.target);

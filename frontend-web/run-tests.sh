@@ -1,9 +1,12 @@
 #!/usr/bin/env sh
 set -eu
-node --check app.js
-node --check playwright.config.mjs
-for file in src/*.js tests/e2e/*.js; do
-  node --check "$file"
-done
+cd "$(dirname "$0")"
+node scripts/check-syntax.mjs
 node tests/frontend-smoke.test.mjs
+node tests/frontend-expenses.test.mjs
+node tests/frontend-ui-structure.test.mjs
 node tests/frontend-flow.test.mjs
+printf '%s\n' "Frontend smoke tests OK"
+printf '%s\n' "Frontend expense domain tests OK"
+printf '%s\n' "Frontend UI structure tests OK"
+printf '%s\n' "Frontend flow tests OK"

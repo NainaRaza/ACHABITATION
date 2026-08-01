@@ -19,11 +19,17 @@ ctx.openProfilePanel = async function () {
 ctx.checkBackend = async function () {
     try {
         await api("/health");
-        $("backendStatus").textContent = "Backend connecté";
-        $("backendStatus").style.background = "rgba(30, 111, 67, .35)";
+        const status = $("backendStatus");
+        if (status) {
+            status.textContent = "Backend connecté";
+            status.style.background = "rgba(30, 111, 67, .35)";
+        }
     } catch (error) {
-        $("backendStatus").textContent = "Backend indisponible";
-        $("backendStatus").style.background = "rgba(169, 33, 33, .35)";
+        const status = $("backendStatus");
+        if (status) {
+            status.textContent = "Backend indisponible";
+            status.style.background = "rgba(169, 33, 33, .35)";
+        }
         showMessage(`Backend indisponible : ${error.message}`, "error");
     }
 };
@@ -119,7 +125,7 @@ ctx.renderProfileConstraintCheckboxes = function (selected = []) {
     const names = Array.from(byKey.values()).sort((a, b) => a.localeCompare(b, "fr"));
     const selectedSet = new Set((selected || []).map(constraintKey));
     if (!names.length) {
-        container.innerHTML = `<p class="small">Aucune contrainte déclarée dans le voyage sélectionné.</p>`;
+        container.innerHTML = `<p class="small">Aucune contrainte.</p>`;
         return;
     }
     container.innerHTML = names.map(name => `
@@ -142,7 +148,7 @@ ctx.renderProfileLinkedTrips = function () {
         return;
     }
     if (!linkedPersons.length) {
-        container.innerHTML = `<p class="small">Ton compte n’est encore lié à aucun guest.</p>`;
+        container.innerHTML = `<p class="small">Ton compte n’est lié à aucune personne.</p>`;
         return;
     }
     container.innerHTML = linkedPersons.map(item => `

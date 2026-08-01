@@ -68,21 +68,36 @@ import java.text.NumberFormat
 import java.util.Locale
 
 fun auditContent(vm: MainViewModel, scope: LazyListScope) = with(scope) {
-    item { Button(onClick = vm::loadAuditLogs, enabled = !vm.state.loading) { Text("Recharger l’audit") } }
     if (vm.state.auditLogs.isEmpty()) {
-        item { EmptyCard("Aucun journal d’audit chargé.") }
+        item { EmptyCard("Aucun événement.") }
     } else {
         items(vm.state.auditLogs, key = { it.id }) { log -> AuditCard(log) }
     }
+}
+
+fun auditActionLabel(action: String): String = when (action) {
+    "TRIP_CREATED" -> "Voyage créé"
+    "TRIP_UPDATED" -> "Voyage modifié"
+    "TRIP_MEMBER_JOINED" -> "Membre ajouté"
+    "PERSON_CREATED" -> "Personne ajoutée"
+    "PERSON_UPDATED" -> "Personne modifiée"
+    "PERSON_DISABLED" -> "Personne désactivée"
+    "PERSON_LINKED_TO_USER" -> "Compte rattaché"
+    "EXPENSE_CREATED" -> "Dépense ajoutée"
+    "EXPENSE_UPDATED" -> "Dépense modifiée"
+    "EXPENSE_DELETED" -> "Dépense supprimée"
+    "INVITATION_CREATED" -> "Invitation créée"
+    "INVITATION_REVOKED" -> "Invitation révoquée"
+    "EXPORT_GENERATED" -> "Export généré"
+    else -> "Modification"
 }
 
 @Composable
 fun AuditCard(log: AuditLogResponse) {
     ElevatedCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(log.action, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text(log.description)
-            Text("${log.entityType} · ${log.createdAt ?: "—"}")
+            Text(log.description, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("${auditActionLabel(log.action)} · ${log.createdAt ?: "—"}", style = MaterialTheme.typography.bodySmall)
         }
     }
 }

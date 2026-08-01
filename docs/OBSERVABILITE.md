@@ -1,19 +1,17 @@
-# Observabilité minimale
+# Observabilité
 
-## Statut
-
-Une première couche d'observabilité backend est ajoutée.
+Cette page décrit les mécanismes d’observabilité applicative et les exigences de production.
 
 ## Corrélation des requêtes
 
 Chaque requête HTTP reçoit un identifiant `X-Request-ID` :
 
-- si le client fournit déjà `X-Request-ID`, il est repris ;
+- si le client fournit `X-Request-ID`, il est repris ;
 - sinon, le backend génère un UUID ;
 - la réponse expose le même en-tête ;
-- l'identifiant est placé dans le MDC sous la clé `requestId`.
+- l’identifiant est placé dans le MDC sous la clé `requestId`.
 
-## Logs
+## Logs applicatifs
 
 Le fichier `backend-api/src/main/resources/logback-spring.xml` produit un format homogène incluant :
 
@@ -21,30 +19,21 @@ Le fichier `backend-api/src/main/resources/logback-spring.xml` produit un format
 timestamp, level, app, requestId, thread, logger, message
 ```
 
-Objectif : retrouver une erreur utilisateur sans journaliser de token, de mot de passe, de RAV détaillé ou de données financières sensibles.
+Les logs ne doivent pas contenir de token, mot de passe, RAV détaillé ou donnée financière sensible.
 
-## Health checks
-
-Endpoints existants :
+## Health checks applicatifs
 
 ```text
 GET /api/v1/health
+GET /api/v1/health/liveness
 GET /api/v1/health/readiness
 ```
 
-`/readiness` vérifie l'accès base via `SELECT 1`.
+`readiness` vérifie l’accès base de données.
 
-## À compléter avant exposition publique
+## Actuator
 
-- métriques HTTP 4xx/5xx ;
-- latence par endpoint ;
-- alerting minimal ;
-- centralisation des logs ;
-- sampling ou masquage strict des champs sensibles si un outil externe est branché.
-
-## Métriques production
-
-Spring Boot Actuator et Prometheus sont activés côté dépendances/configuration. Endpoints techniques attendus :
+Endpoints techniques attendus :
 
 ```text
 GET /actuator/health
@@ -52,15 +41,24 @@ GET /actuator/prometheus
 GET /actuator/metrics
 ```
 
-Ils doivent être protégés au niveau réseau/reverse proxy en production. L'alerting réel reste à brancher dans l'infrastructure cible.
+En production, ces endpoints doivent être protégés par le réseau, le reverse proxy ou une authentification dédiée.
 
-## Healthchecks production
+## Métriques à superviser
 
-Endpoints disponibles :
+- taux de réponses 4xx et 5xx ;
+- latence par endpoint ;
+- erreurs d’authentification ;
+- reset mot de passe ;
+- erreurs SMTP ;
+- indisponibilité base de données ;
+- consommation mémoire et CPU ;
+- saturation du pool de connexions.
 
-```text
-GET /api/v1/health/liveness
-GET /api/v1/health/readiness
-```
+## Alerting minimum
 
-`readiness` vérifie la connexion base de données. L'alerting externe reste à brancher dans l'infrastructure cible.
+- backend indisponible ;
+- readiness base KO ;
+- hausse anormale des erreurs 5xx ;
+- échecs SMTP répétés ;
+- sauvegarde ou restauration échouée ;
+- activité d’authentification anormale.

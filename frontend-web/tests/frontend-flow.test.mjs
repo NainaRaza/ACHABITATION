@@ -26,8 +26,14 @@ class MockElement {
     this.className = "";
     this.classList = new MockClassList();
     this.listeners = {};
+    this.childNodes = [];
+    this.children = this.childNodes;
   }
   addEventListener(type, handler) { this.listeners[type] = handler; }
+  appendChild(child) { this.childNodes.push(child); return child; }
+  removeChild(child) { this.childNodes = this.childNodes.filter(candidate => candidate !== child); this.children = this.childNodes; return child; }
+  replaceChildren(...children) { this.childNodes = [...children]; this.children = this.childNodes; }
+  get firstChild() { return this.childNodes[0] || null; }
   querySelectorAll() { return []; }
   querySelector() { return null; }
   closest() { return null; }
@@ -64,7 +70,8 @@ global.document = {
   getElementById: el,
   querySelector() { return null; },
   querySelectorAll() { return []; },
-  createElement() { return new MockElement(); },
+  createElement(tagName) { const node = new MockElement(); node.tagName = String(tagName || "").toUpperCase(); return node; },
+  createTextNode(value) { return { nodeType: 3, textContent: String(value ?? "") }; },
   body: { appendChild() {}, removeChild() {} }
 };
 

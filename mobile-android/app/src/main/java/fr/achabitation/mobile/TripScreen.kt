@@ -43,6 +43,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScrollableTabRow
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -72,7 +74,6 @@ fun TripDetailScreen(vm: MainViewModel) {
     val state = vm.state
     LazyColumn(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { StatusMessages(state, vm::clearMessage) }
-        item { TripHeader(state, vm) }
         item { TripSectionSwitcher(state.selectedTab, vm::setTab) }
         when (state.selectedTab) {
             TripTab.Overview -> overviewContent(vm, this)
@@ -85,67 +86,29 @@ fun TripDetailScreen(vm: MainViewModel) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TripSectionSwitcher(selected: TripTab, onSelect: (TripTab) -> Unit) {
-    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Sections du voyage", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text("Utilise le menu ☰ pour naviguer partout, ou ces raccourcis pour le voyage ouvert.", style = MaterialTheme.typography.bodySmall)
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TripTabButton(TripTab.Overview, selected, onSelect, Modifier.weight(1f))
-                TripTabButton(TripTab.Persons, selected, onSelect, Modifier.weight(1f))
-            }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TripTabButton(TripTab.Expenses, selected, onSelect, Modifier.weight(1f))
-                TripTabButton(TripTab.Summary, selected, onSelect, Modifier.weight(1f))
-            }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TripTabButton(TripTab.Invitations, selected, onSelect, Modifier.weight(1f))
-                TripTabButton(TripTab.Audit, selected, onSelect, Modifier.weight(1f))
-            }
+    val tabs = TripTab.values()
+    ScrollableTabRow(
+        selectedTabIndex = tabs.indexOf(selected),
+        edgePadding = 0.dp,
+        divider = {}
+    ) {
+        tabs.forEach { tab ->
+            Tab(
+                selected = selected == tab,
+                onClick = { onSelect(tab) },
+                text = { Text(tab.label) }
+            )
         }
-    }
-}
-
-@Composable
-fun TripTabButton(tab: TripTab, selected: TripTab, onSelect: (TripTab) -> Unit, modifier: Modifier = Modifier) {
-    if (selected == tab) {
-        Button(onClick = { onSelect(tab) }, modifier = modifier) { Text(tab.label) }
-    } else {
-        OutlinedButton(onClick = { onSelect(tab) }, modifier = modifier) { Text(tab.label) }
     }
 }
 
 fun overviewContent(vm: MainViewModel, scope: LazyListScope) = with(scope) {
     val state = vm.state
-    item { CurrentUserClaimCard(vm) }
-    item { TripConstraintsCard(vm) }
     item { DashboardStatsCard(state) }
-    item { ExportCard(vm) }
-}
-
-@Composable
-fun TripHeader(state: AppUiState, vm: MainViewModel) {
-    val trip = state.selectedTrip ?: return
-    ElevatedCard(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(trip.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Text("${dateFr(trip.startDate)} → ${dateFr(trip.endDate)} · devise ${trip.referenceCurrency}")
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AssistChip(onClick = {}, label = { Text("${state.persons.count { it.active }} pers.") })
-                AssistChip(onClick = {}, label = { Text("${state.expenses.size} dép.") })
-                AssistChip(onClick = {}, label = { Text(money(totalExpenses(state), trip.referenceCurrency)) })
-            }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { vm.setTab(TripTab.Expenses) }, modifier = Modifier.weight(1f)) { Text("Dépense") }
-                OutlinedButton(onClick = { vm.setTab(TripTab.Persons) }, modifier = Modifier.weight(1f)) { Text("Personnes") }
-                OutlinedButton(onClick = { vm.setTab(TripTab.Summary) }, modifier = Modifier.weight(1f)) { Text("Soldes") }
-            }
-            TextButton(onClick = vm::refreshTripData, enabled = !state.loading) { Text("Synchroniser le voyage") }
-        }
-    }
+    item { TripConstraintsCard(vm) }
 }
 
 @Composable
@@ -153,9 +116,10 @@ fun DashboardStatsCard(state: AppUiState) {
     val trip = state.selectedTrip ?: return
     ElevatedCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Tableau de bord", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("Vue d’ensemble", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("${dateFr(trip.startDate)} → ${dateFr(trip.endDate)} · ${trip.referenceCurrency}", style = MaterialTheme.typography.bodySmall)
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MetricBox("Personnes", state.persons.count { it.active }.toString(), Modifier.weight(1f))
+                MetricBox("Participant·es", state.persons.count { it.active }.toString(), Modifier.weight(1f))
                 MetricBox("Dépenses", state.expenses.size.toString(), Modifier.weight(1f))
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -179,29 +143,51 @@ fun MetricBox(label: String, value: String, modifier: Modifier = Modifier) {
 @Composable
 fun TripConstraintsCard(vm: MainViewModel) {
     val trip = vm.state.selectedTrip ?: return
-    var constraints by remember(trip.id, trip.customConstraints) { mutableStateOf(trip.customConstraints.joinToString(", ")) }
     var newConstraint by remember(trip.id) { mutableStateOf("") }
+    val constraints = trip.customConstraints.toList().sortedWith(String.CASE_INSENSITIVE_ORDER)
+
     ElevatedCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Contraintes du voyage", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text("Ajoute ici les contraintes officielles du voyage. Elles seront ensuite cochables sur les personnes et proposées dans les options RAV des dépenses.")
-            if (trip.customConstraints.isNotEmpty()) {
-                Text("Actuelles : ${trip.customConstraints.toList().sortedWith(String.CASE_INSENSITIVE_ORDER).joinToString()}", style = MaterialTheme.typography.bodySmall)
+            if (constraints.isEmpty()) {
+                Text("Aucune contrainte.", style = MaterialTheme.typography.bodySmall)
+            } else {
+                constraints.forEach { constraint ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(constraint, modifier = Modifier.weight(1f))
+                        TextButton(
+                            onClick = {
+                                vm.updateTripConstraints(constraints.filterNot { it.equals(constraint, ignoreCase = true) }.joinToString(", "))
+                            },
+                            enabled = !vm.state.loading
+                        ) { Text("Supprimer") }
+                    }
+                }
+                Divider()
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(newConstraint, { newConstraint = it }, label = { Text("Nouvelle contrainte") }, modifier = Modifier.weight(1f), singleLine = true)
+                OutlinedTextField(
+                    value = newConstraint,
+                    onValueChange = { newConstraint = it },
+                    label = { Text("Nouvelle contrainte") },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true
+                )
                 Button(
                     onClick = {
-                        val updated = (parseCsvSet(constraints) + parseCsvSet(newConstraint)).joinToString(", ")
-                        constraints = updated
+                        val updated = (constraints + parseCsvSet(newConstraint))
+                            .distinctBy { it.lowercase(Locale.ROOT) }
+                            .joinToString(", ")
                         newConstraint = ""
                         vm.updateTripConstraints(updated)
                     },
                     enabled = newConstraint.isNotBlank() && !vm.state.loading
                 ) { Text("Ajouter") }
             }
-            OutlinedTextField(constraints, { constraints = it }, label = { Text("Liste complète, séparée par virgules") }, modifier = Modifier.fillMaxWidth())
-            Button(onClick = { vm.updateTripConstraints(constraints) }, enabled = !vm.state.loading) { Text("Enregistrer la liste") }
         }
     }
 }
@@ -210,33 +196,35 @@ fun TripConstraintsCard(vm: MainViewModel) {
 fun CurrentUserClaimCard(vm: MainViewModel) {
     val state = vm.state
     val linked = state.persons.any { it.linkedUserId == state.auth?.userId && it.active }
-    val guests = state.persons.filter { it.active && it.guest }
+    if (linked) return
+    val guests = state.persons.filter { it.active && it.guest && it.linkedUserId == null }
     ElevatedCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Mon rattachement", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            if (linked) {
-                Text("Ton compte est déjà lié à une personne dans ce voyage.")
-            } else {
-                Text("Tu peux créer ta personne directement ou te rattacher à un guest existant.")
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { vm.createCurrentUserPerson(applyProfile = true) }, enabled = !state.loading) { Text("M’ajouter avec mon profil") }
-                }
-                OutlinedButton(onClick = { vm.createCurrentUserPerson(applyProfile = false) }, enabled = !state.loading) { Text("M’ajouter en moyenne") }
-                if (guests.isNotEmpty()) {
-                    Divider()
-                    Text("Guests disponibles", fontWeight = FontWeight.Bold)
-                    guests.forEach { guest ->
+            Button(
+                onClick = { vm.createCurrentUserPerson(applyProfile = true) },
+                enabled = !state.loading,
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("M’ajouter avec mon profil") }
+            OutlinedButton(
+                onClick = { vm.createCurrentUserPerson(applyProfile = false) },
+                enabled = !state.loading,
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("M’ajouter sans profil") }
+            if (guests.isNotEmpty()) {
+                Divider()
+                Text("Personnes à rattacher", fontWeight = FontWeight.Bold)
+                guests.forEach { guest ->
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(guest.name, fontWeight = FontWeight.Bold)
                                 Text(guest.presencePeriods.joinToString(" · ") { "${dateFr(it.startDate)} → ${dateFr(it.endDate)}" })
                             }
                             Column(horizontalAlignment = Alignment.End) {
-                                TextButton(onClick = { vm.linkGuest(guest.id, applyProfile = true) }) { Text("C’est moi + profil") }
-                                TextButton(onClick = { vm.linkGuest(guest.id, applyProfile = false) }) { Text("C’est moi") }
+                                TextButton(onClick = { vm.linkGuest(guest.id, applyProfile = true) }) { Text("Rattacher + profil") }
+                                TextButton(onClick = { vm.linkGuest(guest.id, applyProfile = false) }) { Text("Rattacher") }
                             }
                         }
-                    }
                 }
             }
         }

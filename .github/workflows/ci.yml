@@ -75,8 +75,25 @@ jobs:
           node-version: "22"
       - name: Make frontend test script executable
         run: chmod +x ./run-tests.sh
-      - name: Frontend tests
+      - name: Frontend dependency-free tests
         run: ./run-tests.sh
+
+  frontend-js-typecheck:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend-web/package-lock.json
+      - name: Install frontend developer dependencies
+        run: npm ci
+      - name: Frontend JSDoc typecheck and unit tests
+        run: npm run ci
 
   frontend-e2e-tests:
     runs-on: ubuntu-latest

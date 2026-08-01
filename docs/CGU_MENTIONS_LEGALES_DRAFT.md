@@ -1,39 +1,34 @@
-# CGU / mentions légales — brouillon
+# CGU et mentions légales — brouillon technique
 
-Statut : **brouillon non juridique**.
+Ce document est un support de rédaction. Il doit être validé juridiquement avant publication.
 
 ## Périmètre du service
 
-ACHABITATION est une application de gestion de voyages, participants, dépenses, contraintes et répartitions de soldes. Le service ne réalise pas de paiement et ne garantit pas l'exactitude juridique ou comptable des calculs.
+ACHABITATION est une application de gestion de voyages, personnes, dépenses, contraintes et répartitions de soldes. Le service ne réalise pas de paiement et ne constitue pas un outil comptable ou juridique certifié.
 
 ## Comptes
 
-Chaque utilisateur est responsable de la confidentialité de ses identifiants. Les comptes publics devraient être soumis à vérification email avant ouverture large.
+Chaque utilisateur est responsable de la confidentialité de ses identifiants. Une ouverture publique doit prévoir la vérification email et une procédure de récupération d’accès.
 
 ## Données financières
 
-L'utilisateur choisit les données financières qu'il renseigne. Il doit éviter de saisir des informations excessivement précises s'il ne souhaite pas qu'elles soient utilisées dans les calculs ou visibles selon ses paramètres.
+L’utilisateur choisit les données financières qu’il renseigne. Les données de revenus, charges et RAV doivent être présentées comme sensibles dans l’interface et dans la politique de confidentialité.
 
 ## RAV
 
-Le RAV peut être masqué, mais aucune interface de répartition pondérée ne peut supprimer tous les risques d'inférence. Le mode de confidentialité strict réduit l'exposition dans les résumés non administrateurs.
+Le RAV peut être masqué aux autres membres. Cette confidentialité limite l’affichage direct, mais ne supprime pas tout risque d’inférence à partir des soldes ou répartitions.
 
-## Limites
+## Suspension du service
 
-Le service peut être suspendu en cas d'abus, d'incident de sécurité, de bug critique ou de maintenance.
+Le service peut être suspendu en cas d’abus, d’incident de sécurité, de bug critique ou de maintenance.
 
-## À compléter avant publication
+## Informations à compléter
 
-- identité complète de l'éditeur ;
+- identité de l’éditeur ;
 - hébergeur ;
 - contact ;
 - droit applicable ;
-- responsabilité ;
+- responsabilités ;
 - modération et suspension ;
-- modalités de suppression/export des données.
-
-## Ajouts techniques V6 à valider juridiquement
-
-- L'utilisateur doit fournir une adresse email valide et accessible pour vérifier son compte et récupérer son accès.
-- L'éditeur peut limiter ou bloquer temporairement les demandes d'inscription, connexion, reset ou vérification email en cas d'abus.
-- La suppression de compte entraîne une anonymisation technique des données personnelles directement rattachées au compte, sous réserve des données nécessaires à la cohérence des voyages partagés et des obligations applicables.
+- modalités d’export, suppression et anonymisation des données ;
+- durée de conservation des données et logs.

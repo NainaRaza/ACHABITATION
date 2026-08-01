@@ -1,4 +1,4 @@
-# Politique de conservation des logs — brouillon technique
+# Politique de conservation des logs
 
 Ce document est une base technique. Il doit être validé juridiquement avant lancement public.
 
@@ -20,7 +20,7 @@ Ce document est une base technique. Il doit être validé juridiquement avant la
 - Masquer ou hasher les emails dans les logs sécurité.
 - Définir une purge automatique avant lancement public.
 
-## Reste à décider
+## Points de validation juridique
 
 - Durée exacte de conservation des audit logs métier.
 - Base légale et information utilisateur dans la politique de confidentialité.

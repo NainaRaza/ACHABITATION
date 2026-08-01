@@ -6,7 +6,7 @@ ACHABITATION est une application de partage de dépenses au reste à vivre, abr�
 
 Contrairement à une répartition strictement égalitaire, ACHABITATION peut répartir les dépenses selon la capacité contributive des participant·es. Le RAV sert de poids de contribution : plus le RAV est élevé, plus la part théorique est élevée.
 
-La version actuelle est une refonte multi-client :
+L’application est organisée en architecture multi-client :
 
 ```text
 frontend-web      → backend-api → base de données
@@ -14,7 +14,7 @@ mobile-android    → backend-api → base de données
 mobile-ios futur  → backend-api → base de données
 ```
 
-L’ancien client Swing est conservé dans `desktop-legacy/` comme référence historique uniquement.
+Le client Swing legacy est conservé dans `desktop-legacy/` comme référence fonctionnelle locale.
 
 ## 2. Périmètre fonctionnel actuel
 
@@ -49,7 +49,7 @@ Le périmètre actuel couvre :
 - interface web locale ;
 - client Android MVP.
 
-Le périmètre ne couvre pas encore :
+Hors périmètre actuel :
 
 - application iOS ;
 - production publique ;

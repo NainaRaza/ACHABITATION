@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>ACHABITATION - Gestion finance - partage au RAV</title>
+    <title>Achabitation — Dépenses partagées</title>
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -11,19 +11,14 @@
 <header class="topbar" role="banner">
     <div class="brand-block">
         <p class="eyebrow">ACHABITATION</p>
-        <h1>Gestion finance - partage au RAV</h1>
+        <h1>Dépenses partagées au RAV</h1>
     </div>
     <div class="topbar-meta">
-        <div class="top-trip">
-            <span class="top-label">Voyage actif</span>
-            <strong id="topSelectedTripName">Aucun voyage</strong>
-        </div>
         <div class="top-user">
             <span class="top-label">Utilisateur</span>
             <strong id="topUserName">Non connecté</strong>
-            <button id="topProfileBtn" class="top-link-button" type="button">Profil / compte</button>
+            <button id="topProfileBtn" class="top-link-button" type="button">Compte</button>
         </div>
-        <div class="status" id="backendStatus">Backend non vérifié</div>
     </div>
 </header>
 
@@ -32,9 +27,8 @@
 
     <section class="hero card">
         <div>
-            <p class="eyebrow dark">Voyage sélectionné</p>
             <h2 id="selectedTripTitle">Aucun voyage sélectionné</h2>
-            <p class="muted" id="selectedTripMeta">Crée ou sélectionne un voyage pour commencer.</p>
+            <p class="muted" id="selectedTripMeta">Sélectionne un voyage.</p>
         </div>
         <div class="actions">
             <button id="quickAddExpenseBtn" type="button">+ Dépense</button>
@@ -44,10 +38,10 @@
     </section>
 
     <nav class="tabs" aria-label="Navigation principale" role="tablist">
-        <button class="tab active" data-tab="dashboard" type="button" role="tab" aria-controls="dashboardTab" aria-selected="true">Tableau de bord</button>
+        <button class="tab active" data-tab="dashboard" type="button" role="tab" aria-controls="dashboardTab" aria-selected="true">Voyages</button>
         <button class="tab" data-tab="persons" type="button" role="tab" aria-controls="personsTab" aria-selected="false">Participant·es</button>
         <button class="tab" data-tab="expenses" type="button" role="tab" aria-controls="expensesTab" aria-selected="false">Dépenses</button>
-        <button class="tab" data-tab="summary" type="button" role="tab" aria-controls="summaryTab" aria-selected="false">Résumé</button>
+        <button class="tab" data-tab="summary" type="button" role="tab" aria-controls="summaryTab" aria-selected="false">Soldes</button>
         <button class="tab" data-tab="settings" type="button" role="tab" aria-controls="settingsTab" aria-selected="false">Paramètres</button>
         <button class="tab" data-tab="audit" type="button" role="tab" aria-controls="auditTab" aria-selected="false">Historique</button>
     </nav>
@@ -58,7 +52,6 @@
                 <div class="card-title-row">
                     <div>
                         <h2>Mes voyages</h2>
-                        <p class="muted">Sélectionne un voyage ou crée-en un nouveau.</p>
                     </div>
                     <button id="showTripFormBtn" type="button" class="secondary">+ Nouveau voyage</button>
                 </div>
@@ -81,7 +74,6 @@
                         <label>Contraintes personnalisées du voyage
                             <input id="tripInitialConstraints" type="text" placeholder="Ex. vegan, PMR, sans porc">
                         </label>
-                        <p class="small">Ces contraintes seront proposées ensuite comme cases à cocher sur les personnes et comme champs de montant dans les dépenses.</p>
                         <div class="actions">
                             <button type="submit">Créer le voyage</button>
                             <button id="closeTripFormBtn" type="button" class="secondary">Annuler</button>
@@ -91,7 +83,6 @@
 
                 <div id="joinTripPanel" class="subcard join-trip-panel">
                     <h3>Rejoindre un voyage</h3>
-                    <p class="small">Entre le code d’invitation transmis par l’organisateur·ice. Tu dois être connecté·e.</p>
                     <div class="inline-add">
                         <input id="joinInvitationCode" type="text" placeholder="Code d’invitation">
                         <button id="joinTripByCodeBtn" type="button" class="secondary small-button">Rejoindre</button>
@@ -102,13 +93,12 @@
                     <div class="card-title-row inner">
                         <div>
                             <h3>Te rattacher à une personne du voyage</h3>
-                            <p class="small">Choisis le guest qui te correspond, ou crée une nouvelle personne directement liée à ton compte.</p>
                         </div>
                         <button id="dismissPostJoinClaimBtn" type="button" class="secondary small-button">Plus tard</button>
                     </div>
                     <div id="postJoinGuestOptions" class="list compact-list"></div>
                     <div class="actions">
-                        <button id="postJoinCreateSelfBtn" type="button">Autre personne : me créer dans ce voyage</button>
+                        <button id="postJoinCreateSelfBtn" type="button">Me créer dans ce voyage</button>
                     </div>
                 </div>
 
@@ -123,11 +113,6 @@
                     <div class="metric-card"><span>Total dépensé</span><strong id="metricTotalExpenses">0,00 €</strong></div>
                     <div class="metric-card"><span>Devise</span><strong id="metricCurrency">EUR</strong></div>
                 </div>
-                <div class="quick-panel">
-                    <button id="dashboardAddExpenseBtn" type="button">Ajouter une dépense</button>
-                    <button id="dashboardAddPersonBtn" type="button" class="secondary">Ajouter un·e participant·e</button>
-                    <button id="dashboardSummaryBtn" type="button" class="secondary">Voir les remboursements</button>
-                </div>
             </section>
         </div>
     </section>
@@ -137,11 +122,10 @@
             <div class="card-title-row">
                 <div>
                     <h2>Participant·es</h2>
-                    <p class="muted">Les formulaires sont masqués par défaut pour garder l’écran lisible.</p>
                 </div>
                 <div class="actions">
                     <button id="addCurrentUserPersonBtn" type="button" class="secondary">+ M’ajouter moi-même</button>
-                    <button id="showPersonFormBtn" type="button">+ Ajouter un guest</button>
+                    <button id="showPersonFormBtn" type="button">+ Ajouter une personne</button>
                 </div>
             </div>
             <div id="personFormPanel" class="drawer hidden">
@@ -210,12 +194,7 @@
                         <div class="field-header">
                             <span class="field-label">Contraintes personnalisées</span>
                         </div>
-                        <p class="small">Seules les contraintes déclarées dans les paramètres du voyage sont proposées ici.</p>
                         <div id="customConstraintCheckboxes" class="checkbox-list compact-list"></div>
-                        <div class="inline-add">
-                            <input id="newCustomConstraintName" type="text" placeholder="Nom de la contrainte du voyage">
-                            <button id="addCustomConstraintBtn" type="button" class="secondary small-button">+ Ajouter au voyage</button>
-                        </div>
                     </div>
                     <div class="field-block">
                         <div class="field-header">
@@ -223,7 +202,6 @@
                             <button id="addPresencePeriodBtn" type="button" class="secondary small-button">+ Ajouter une période</button>
                         </div>
                         <div id="presencePeriodsRows" class="presence-periods" aria-label="Périodes de présence"></div>
-                        <p class="small">Chaque période doit être comprise dans les dates du voyage. Les périodes d’une même personne ne doivent pas se chevaucher.</p>
                     </div>
                     <button type="submit">Enregistrer la personne</button>
                 </form>
@@ -250,7 +228,6 @@
             <div class="card-title-row">
                 <div>
                     <h2>Dépenses</h2>
-                    <p class="muted">Les détails de saisie s’ouvrent uniquement quand tu ajoutes ou modifies une dépense.</p>
                 </div>
                 <button id="showExpenseFormBtn" type="button">+ Ajouter une dépense</button>
             </div>
@@ -286,19 +263,17 @@
                             <input id="expenseAlcohol" type="number" min="0" step="0.01" value="0">
                         </label>
                     </div>
-                    <p class="small">Une dépense datée utilise les présences du jour. Une dépense mutualisée voyage ignore les dates de présence, mais applique quand même les exclusions viande, alcool et contraintes.</p>
                     <div id="expenseCustomAmountsBlock" class="subcard">
                         <div class="field-header">
-                            <span class="field-label">Montants liés aux contraintes personnalisées</span>
+                            <span class="field-label">Montants par contrainte</span>
                         </div>
-                        <p class="small">Chaque montant sera réparti entre les personnes concernées qui n’ont pas coché la contrainte correspondante.</p>
                         <div id="expenseCustomAmountRows" class="custom-amounts"></div>
                     </div>
                     <div class="grid two">
                         <label>Type
                             <select id="expenseType">
                                 <option value="NORMAL">Datée</option>
-                                <option value="GLOBAL">Mutualisée voyage</option>
+                                <option value="GLOBAL">Globale</option>
                             </select>
                         </label>
                         <label>Devise
@@ -310,14 +285,12 @@
                     </label>
                     <label class="checkbox">
                         <input id="expenseAdvancedMode" type="checkbox">
-                        Mode avancé : choisir manuellement les participant·es
+                        Choisir manuellement les participant·es
                     </label>
                     <div id="manualParticipantsBlock" class="subcard hidden">
-                        <p class="small">La dépense sera répartie uniquement entre les personnes cochées, au RAV ou à la moyenne selon leur paramétrage.</p>
                         <div id="manualParticipants" class="checkbox-list"></div>
                     </div>
                     <div id="expenseAllocationPreview" class="subcard allocation-preview" aria-live="polite">
-                        <p class="small">Renseigne une dépense pour prévisualiser les personnes concernées par chaque part.</p>
                     </div>
                     <button type="submit">Enregistrer la dépense</button>
                 </form>
@@ -345,17 +318,16 @@
         <section class="card">
             <div class="card-title-row">
                 <div>
-                    <h2>Résumé et remboursements</h2>
-                    <p class="muted">Vue finale : payé, dû, solde et transferts à effectuer.</p>
+                    <h2>Soldes et remboursements</h2>
                 </div>
-                <div class="actions"><button id="reloadSummaryBtn" type="button" class="secondary">Recalculer</button><button id="exportExpensesCsvBtn" type="button" class="secondary">Export dépenses CSV</button><button id="exportSummaryCsvBtn" type="button" class="secondary">Export résumé CSV</button></div>
+                <div class="actions"><button id="reloadSummaryBtn" type="button" class="secondary">Recalculer</button><button id="exportExpensesCsvBtn" type="button" class="secondary">Exporter les dépenses</button><button id="exportSummaryCsvBtn" type="button" class="secondary">Exporter les soldes</button></div>
             </div>
             <div class="grid two responsive">
                 <div>
                     <h3>Soldes</h3>
                     <div class="table-wrap">
                         <table>
-                            <thead><tr><th>Personne</th><th>Payé</th><th>Dû</th><th>Solde</th></tr></thead>
+                            <thead><tr><th>Personne</th><th>Avancé</th><th>Part</th><th>Solde</th></tr></thead>
                             <tbody id="balancesTable"></tbody>
                         </table>
                     </div>
@@ -377,11 +349,9 @@
                     <div><dt>Dates</dt><dd id="settingsTripDates">—</dd></div>
                     <div><dt>Devise</dt><dd id="settingsTripCurrency">—</dd></div>
                 </dl>
-                <p class="small">La modification des dates du voyage sera une évolution ultérieure. Pour l’instant, les dates bornent les périodes de présence et les dépenses.</p>
             </section>
             <section class="card">
                 <h2>Contraintes du voyage</h2>
-                <p class="muted">Ajoute ici les contraintes officielles du voyage. Elles apparaîtront ensuite automatiquement dans les personnes et dans les options RAV des dépenses.</p>
                 <div id="tripConstraintList" class="badge-list"></div>
                 <div class="inline-add">
                     <input id="newTripConstraintName" type="text" placeholder="Ex. sans porc">
@@ -390,7 +360,6 @@
             </section>
             <section class="card">
                 <h2>Invitations</h2>
-                <p class="muted">Crée un code pour permettre à une personne connectée de rejoindre le voyage.</p>
                 <div class="inline-add">
                     <select id="inviteRole">
                         <option value="PARTICIPANT">Participant</option>
@@ -409,7 +378,6 @@
             <div class="card-title-row">
                 <div>
                     <h2>Profil / compte</h2>
-                    <p class="muted">Ton profil financier est séparé des voyages. Tu choisis ensuite les voyages liés à mettre à jour.</p>
                 </div>
                 <button id="closeProfilePanelBtn" type="button" class="secondary">Retour au voyage</button>
             </div>
@@ -417,7 +385,6 @@
         <div class="grid two responsive">
             <section id="accountLoggedOutPanel" class="card compact">
                 <h2>Connexion</h2>
-                <p class="muted">Connecte-toi pour accéder à ton profil financier et rejoindre des voyages.</p>
                 <div class="grid two responsive account-auth-grid">
                     <div class="subcard">
                         <h3>J’ai déjà un compte</h3>
@@ -445,13 +412,13 @@
                     </div>
                 </div>
                 <details class="subcard account-reset-panel">
-                    <summary>Mot de passe oublié</summary>
+                    <summary>Réinitialiser le mot de passe</summary>
                     <div class="grid two responsive">
                         <label>Email du compte
                             <input id="resetRequestEmail" type="email" placeholder="prenom@example.com" autocomplete="email">
                         </label>
                         <div class="field-actions">
-                            <button id="requestPasswordResetBtn" type="button" class="secondary">Demander un reset</button>
+                            <button id="requestPasswordResetBtn" type="button" class="secondary">Recevoir le lien</button>
                         </div>
                         <label>Jeton reçu par email
                             <input id="resetPasswordToken" type="text" autocomplete="one-time-code">
@@ -461,7 +428,6 @@
                         </label>
                     </div>
                     <button id="confirmPasswordResetBtn" type="button" class="secondary">Réinitialiser le mot de passe</button>
-                    <p class="small">En production, le lien complet arrive par email. Si l’URL contient <code>?resetToken=...</code>, le jeton est rempli automatiquement.</p>
                 </details>
             </section>
 
@@ -469,7 +435,6 @@
                 <div class="card-title-row inner">
                     <div>
                         <h2>Compte connecté</h2>
-                        <p class="muted">Ces informations servent à t’identifier dans les voyages.</p>
                     </div>
                     <button id="logoutUserBtn" type="button" class="secondary">Se déconnecter</button>
                 </div>
@@ -517,8 +482,7 @@
 
             <section class="card compact" id="profileCard">
                 <h2>Mon profil RAV</h2>
-                <p class="muted">Ces données servent de profil de référence. Elles ne sont appliquées aux voyages liés que sur action explicite.</p>
-                <p class="small warning-text">Le RAV peut révéler indirectement une situation financière. Si tu ne coches pas “RAV visible”, les autres participants ne voient pas le détail financier ; les résumés non administrateurs sont aussi limités à leur propre solde.</p>
+                <p class="small warning-text">Le RAV peut révéler une situation financière. Par défaut, le détail reste masqué.</p>
                 <form id="profileForm" class="stack">
                     <div class="grid two">
                         <label>Mode
@@ -557,7 +521,6 @@
                 </form>
                 <div id="profileApplyPanel" class="subcard profile-apply-panel hidden">
                     <h3>Appliquer ce profil aux voyages liés</h3>
-                    <p class="small">Modifier ton profil ne met plus à jour automatiquement les personnes déjà liées. Sélectionne explicitement les voyages à mettre à jour.</p>
                     <div id="profileLinkedTripsList" class="checkbox-list compact-list"></div>
                     <div class="actions">
                         <button id="applyProfileToLinkedBtn" type="button">Appliquer aux voyages sélectionnés</button>
@@ -573,7 +536,6 @@
             <div class="card-title-row">
                 <div>
                     <h2>Historique détaillé</h2>
-                    <p class="muted">Journal des modifications du voyage.</p>
                 </div>
                 <button id="reloadAuditBtn" type="button" class="secondary">Rafraîchir</button>
             </div>

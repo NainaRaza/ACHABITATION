@@ -1,3 +1,5 @@
+// @ts-check
+/** @typedef {import("./src/types.js").AppContext} AppContext */
 import { state, writeJson, asArray } from "./src/state.js";
 import { api, fetchBlob, sanitizeAuthUser } from "./src/api.js";
 import { $, showMessage, showApiError } from "./src/ui.js";

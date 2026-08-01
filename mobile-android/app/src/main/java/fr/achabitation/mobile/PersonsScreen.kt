@@ -68,39 +68,69 @@ import java.text.NumberFormat
 import java.util.Locale
 
 fun personsContent(vm: MainViewModel, scope: LazyListScope) = with(scope) {
-    item { CurrentUserClaimCard(vm) }
-    item { PersonFormCard(vm) }
-    item { Text("Participants", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
-    if (vm.state.persons.isEmpty()) {
-        item { EmptyCard("Aucune personne dans ce voyage.") }
-    } else {
-        items(vm.state.persons, key = { it.id }) { person -> PersonCard(person, vm) }
-    }
+    item { PersonsWorkspace(vm) }
 }
 
 @Composable
-fun PersonFormCard(vm: MainViewModel) {
-    var expanded by remember { mutableStateOf(false) }
+fun PersonsWorkspace(vm: MainViewModel) {
+    var creating by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<PersonResponse?>(null) }
-    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(if (editing == null) "Ajouter une personne" else "Modifier ${editing?.name}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                TextButton(onClick = { expanded = !expanded; if (!expanded) editing = null }) { Text(if (expanded) "Fermer" else "Ajouter") }
-            }
-            if (expanded) {
-                PersonEditor(person = editing, vm = vm, onDone = { expanded = false; editing = null })
+    val activeCount = vm.state.persons.count { it.active }
+
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        CurrentUserClaimCard(vm)
+        ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Participant·es", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text("$activeCount actif${if (activeCount > 1) "s" else ""}", style = MaterialTheme.typography.bodySmall)
+                    }
+                    Button(
+                        onClick = { creating = true; editing = null },
+                        enabled = !vm.state.loading
+                    ) { Text("Ajouter") }
+                }
+                if (creating) {
+                    Divider()
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Nouvelle personne", fontWeight = FontWeight.Bold)
+                        TextButton(onClick = { creating = false }) { Text("Fermer") }
+                    }
+                    PersonEditor(person = null, vm = vm, onDone = { creating = false })
+                }
             }
         }
-    }
-    if (vm.state.persons.isNotEmpty()) {
-        ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Modification rapide", fontWeight = FontWeight.Bold)
-                vm.state.persons.forEach { person ->
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text(person.name, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { editing = person; expanded = true }) { Text("Modifier") }
+
+        if (vm.state.persons.isEmpty()) {
+            EmptyCard("Aucune personne.")
+        } else {
+            vm.state.persons.forEach { person ->
+                PersonCard(person, vm, onEdit = {
+                    creating = false
+                    editing = if (editing?.id == person.id) null else person
+                })
+                if (editing?.id == person.id) {
+                    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("Modifier ${person.name}", fontWeight = FontWeight.Bold)
+                                TextButton(onClick = { editing = null }) { Text("Fermer") }
+                            }
+                            PersonEditor(person = person, vm = vm, onDone = { editing = null })
+                        }
                     }
                 }
             }
@@ -133,6 +163,7 @@ fun PersonEditor(person: PersonResponse?, vm: MainViewModel, onDone: () -> Unit)
     var presenceEnd by remember(person?.id) { mutableStateOf(firstPeriod?.endDate ?: trip.endDate) }
     var presenceStart2 by remember(person?.id) { mutableStateOf(person?.presencePeriods?.getOrNull(1)?.startDate.orEmpty()) }
     var presenceEnd2 by remember(person?.id) { mutableStateOf(person?.presencePeriods?.getOrNull(1)?.endDate.orEmpty()) }
+    var secondPeriodVisible by remember(person?.id) { mutableStateOf(person?.presencePeriods?.size.orZero() > 1) }
     var confirmDisable by remember(person?.id) { mutableStateOf(false) }
 
     OutlinedTextField(name, { name = it }, label = { Text("Nom") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
@@ -140,10 +171,14 @@ fun PersonEditor(person: PersonResponse?, vm: MainViewModel, onDone: () -> Unit)
         OutlinedTextField(presenceStart, { presenceStart = it }, label = { Text("Début présence") }, modifier = Modifier.weight(1f), singleLine = true)
         OutlinedTextField(presenceEnd, { presenceEnd = it }, label = { Text("Fin présence") }, modifier = Modifier.weight(1f), singleLine = true)
     }
-    Text("Période optionnelle 2")
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(presenceStart2, { presenceStart2 = it }, label = { Text("Début 2") }, modifier = Modifier.weight(1f), singleLine = true)
-        OutlinedTextField(presenceEnd2, { presenceEnd2 = it }, label = { Text("Fin 2") }, modifier = Modifier.weight(1f), singleLine = true)
+    if (secondPeriodVisible) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(presenceStart2, { presenceStart2 = it }, label = { Text("Deuxième début") }, modifier = Modifier.weight(1f), singleLine = true)
+            OutlinedTextField(presenceEnd2, { presenceEnd2 = it }, label = { Text("Deuxième fin") }, modifier = Modifier.weight(1f), singleLine = true)
+        }
+        TextButton(onClick = { secondPeriodVisible = false; presenceStart2 = ""; presenceEnd2 = "" }) { Text("Retirer la deuxième période") }
+    } else {
+        TextButton(onClick = { secondPeriodVisible = true }) { Text("Ajouter une deuxième période") }
     }
     SegmentedChoice("Mode", weightMode, listOf("AVERAGE" to "Moyenne", "LIVING_REST" to "RAV")) { weightMode = it }
     if (weightMode == "LIVING_REST") {
@@ -164,7 +199,7 @@ fun PersonEditor(person: PersonResponse?, vm: MainViewModel, onDone: () -> Unit)
     CheckRow("Végétarien·ne", vegetarian) { vegetarian = it }
     CheckRow("Sans alcool", noAlcohol) { noAlcohol = it }
     CheckRow("RAV visible", ravPublic) { ravPublic = it }
-    if (person != null) CheckRow("Active", active) { active = it }
+    if (person != null) CheckRow("Actif", active) { active = it }
     TripConstraintCheckboxes(
         availableConstraints = trip.customConstraints,
         selectedConstraints = selectedConstraints,
@@ -174,7 +209,7 @@ fun PersonEditor(person: PersonResponse?, vm: MainViewModel, onDone: () -> Unit)
         Button(
             onClick = {
                 val periods = mutableListOf(PresencePeriodRequest(presenceStart.trim(), presenceEnd.trim()))
-                if (presenceStart2.isNotBlank() && presenceEnd2.isNotBlank()) periods += PresencePeriodRequest(presenceStart2.trim(), presenceEnd2.trim())
+                if (secondPeriodVisible && presenceStart2.isNotBlank() && presenceEnd2.isNotBlank()) periods += PresencePeriodRequest(presenceStart2.trim(), presenceEnd2.trim())
                 vm.savePerson(
                     person?.id,
                     PersonUpdateRequest(
@@ -231,9 +266,8 @@ fun TripConstraintCheckboxes(
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text("Contraintes personnalisées", fontWeight = FontWeight.Bold)
         if (availableConstraints.isEmpty()) {
-            EmptyCard("Aucune contrainte personnalisée n’est encore déclarée sur ce voyage. Ajoute-les dans l’écran Voyage pour pouvoir les cocher ici.")
+            EmptyCard("Aucune contrainte personnalisée.")
         } else {
-            Text("Coche les contraintes qui concernent cette personne.", style = MaterialTheme.typography.bodySmall)
             availableConstraints.toList().sortedWith(String.CASE_INSENSITIVE_ORDER).forEach { name ->
                 val checked = selectedConstraints.any { it.equals(name, ignoreCase = true) }
                 CheckRow(name, checked) {
@@ -244,28 +278,39 @@ fun TripConstraintCheckboxes(
     }
 }
 
+fun Int?.orZero(): Int = this ?: 0
+
+fun weightModeLabel(mode: String?): String = when (mode) {
+    "LIVING_REST" -> "RAV"
+    "AVERAGE" -> "Moyenne"
+    else -> "—"
+}
+
 @Composable
-fun PersonCard(person: PersonResponse, vm: MainViewModel) {
+fun PersonCard(person: PersonResponse, vm: MainViewModel, onEdit: () -> Unit) {
     val isLinkedToCurrent = person.linkedUserId == vm.state.auth?.userId
     ElevatedCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(person.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text(if (person.active) "Active" else "Inactive")
+                    Text(if (person.active) "Actif" else "Inactif")
                     if (!person.linkedUserEmail.isNullOrBlank()) Text(person.linkedUserEmail)
                 }
-                AssistChip(onClick = {}, label = { Text(if (person.guest) "Guest" else "Compte") })
+                Column(horizontalAlignment = Alignment.End) {
+                    AssistChip(onClick = {}, label = { Text(if (person.guest) "Invité·e" else "Compte") })
+                    TextButton(onClick = onEdit) { Text("Modifier") }
+                }
             }
-            Text("RAV : ${if (person.livingRestHidden) "masqué" else money(person.livingRest, "EUR")} · Mode : ${person.weightMode ?: "—"}")
+            Text("RAV : ${if (person.livingRestHidden) "masqué" else money(person.livingRest, "EUR")} · ${weightModeLabel(person.weightMode)}")
             Text("Présence : ${person.presencePeriods.joinToString(" · ") { "${dateFr(it.startDate)} → ${dateFr(it.endDate)}" }}")
             val tags = listOfNotNull(if (person.vegetarian) "végétarien·ne" else null, if (person.noAlcohol) "sans alcool" else null).plus(person.customConstraints)
             if (tags.isNotEmpty()) Text("Contraintes : ${tags.joinToString()}")
             if (isLinkedToCurrent) Text("Lié à ton compte", fontWeight = FontWeight.Bold)
-            if (person.guest && !isLinkedToCurrent) {
+            if (person.guest && person.linkedUserId == null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = { vm.linkGuest(person.id, applyProfile = true) }) { Text("Me rattacher + profil") }
-                    TextButton(onClick = { vm.linkGuest(person.id, applyProfile = false) }) { Text("Me rattacher") }
+                    TextButton(onClick = { vm.linkGuest(person.id, applyProfile = true) }) { Text("Rattacher + profil") }
+                    TextButton(onClick = { vm.linkGuest(person.id, applyProfile = false) }) { Text("Rattacher") }
                 }
             }
         }

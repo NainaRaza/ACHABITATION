@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.lightColorScheme
@@ -108,10 +109,6 @@ fun AchabitationApp(vm: MainViewModel) {
                     if (state.selectedTrip != null) vm.backToTrips()
                     scope.launch { drawerState.close() }
                 },
-                onTripTab = { tab ->
-                    vm.setTab(tab)
-                    scope.launch { drawerState.close() }
-                },
                 onBackToTrips = {
                     vm.backToTrips()
                     homeSection = HomeSection.Trips
@@ -138,7 +135,7 @@ fun AchabitationApp(vm: MainViewModel) {
                     },
                     navigationIcon = {
                         IconButton(onClick = { scope.launch { drawerState.open() } }) {
-                            Text("☰", style = MaterialTheme.typography.titleLarge)
+                            Icon(Icons.Default.Menu, contentDescription = "Menu")
                         }
                     },
                     actions = {
@@ -147,8 +144,18 @@ fun AchabitationApp(vm: MainViewModel) {
                                 Icon(Icons.Default.ArrowBack, contentDescription = "Retour aux voyages")
                             }
                         }
-                        IconButton(onClick = { if (state.selectedTrip == null) vm.refreshDashboard() else vm.refreshTripData() }) {
-                            Icon(Icons.Default.Refresh, contentDescription = "Synchroniser")
+                        IconButton(onClick = {
+                            if (state.selectedTrip == null) {
+                                vm.refreshDashboard()
+                            } else {
+                                when (state.selectedTab) {
+                                    TripTab.Audit -> vm.loadAuditLogs()
+                                    TripTab.Invitations -> vm.loadInvitations()
+                                    else -> vm.refreshTripData()
+                                }
+                            }
+                        }) {
+                            Icon(Icons.Default.Refresh, contentDescription = "Actualiser")
                         }
                     }
                 )
@@ -173,7 +180,6 @@ fun AppDrawer(
     state: AppUiState,
     homeSection: HomeSection,
     onHomeSection: (HomeSection) -> Unit,
-    onTripTab: (TripTab) -> Unit,
     onBackToTrips: () -> Unit,
     onLogout: () -> Unit
 ) {
@@ -183,8 +189,8 @@ fun AppDrawer(
             Text(state.auth?.displayName ?: state.auth?.email ?: "Compte connecté", style = MaterialTheme.typography.bodyMedium)
             Divider(modifier = Modifier.padding(vertical = 8.dp))
 
-            Text("Application", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-            HomeSection.values().forEach { section ->
+            Text("Navigation", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            listOf(HomeSection.Trips, HomeSection.Profile, HomeSection.Account).forEach { section ->
                 NavigationDrawerItem(
                     selected = state.selectedTrip == null && homeSection == section,
                     onClick = { onHomeSection(section) },
@@ -192,17 +198,8 @@ fun AppDrawer(
                 )
             }
 
-            val selectedTrip = state.selectedTrip
-            if (selectedTrip != null) {
+            if (state.selectedTrip != null) {
                 Divider(modifier = Modifier.padding(vertical = 8.dp))
-                Text(selectedTrip.name, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                TripTab.values().forEach { tab ->
-                    NavigationDrawerItem(
-                        selected = state.selectedTab == tab,
-                        onClick = { onTripTab(tab) },
-                        label = { Text(tab.label) }
-                    )
-                }
                 NavigationDrawerItem(
                     selected = false,
                     onClick = onBackToTrips,

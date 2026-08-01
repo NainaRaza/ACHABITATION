@@ -1,55 +1,75 @@
-# Documentation API / OpenAPI
+# OpenAPI
 
-## Statut
+Le backend expose un contrat OpenAPI via Springdoc en environnement local ou test.
 
-La génération OpenAPI est préparée côté backend avec Springdoc.
-
-Endpoints locaux attendus :
+## Endpoints locaux
 
 ```text
 GET /v3/api-docs
 GET /swagger-ui.html
 ```
 
-En profil `prod`, `application-prod.yml` désactive Swagger UI et `/v3/api-docs` par défaut. L'objectif est d'éviter d'exposer le contrat API publiquement par inadvertance.
+En profil `prod`, Swagger UI et `/v3/api-docs` sont désactivés par défaut. Le contrat API ne doit pas être exposé publiquement sans contrôle d’accès.
 
-## Commande d'export conseillée
+## Export du contrat
 
-Lancer le backend en local ou en profil test, puis exporter le contrat :
+Lancer le backend en local, puis exporter :
 
 ```bash
 curl http://localhost:8080/v3/api-docs -o docs/openapi.json
 ```
 
-Le fichier `docs/openapi.json` peut ensuite être versionné au moment d'un jalon stable, ou publié comme artefact CI.
+Le fichier `openapi.json` peut être publié comme artefact CI ou versionné pour une release stable.
 
-## Endpoints nouvellement documentés au jalon P1
+## Endpoints couverts
+
+Authentification et compte :
 
 ```text
+POST   /api/v1/auth/register
+POST   /api/v1/auth/login
+POST   /api/v1/auth/logout
+GET    /api/v1/auth/profile
+PUT    /api/v1/auth/account
 PUT    /api/v1/auth/password
 GET    /api/v1/auth/export
 DELETE /api/v1/auth/account
-```
-
-## Limites
-
-La génération n'a pas été validée dans cet environnement, car `./mvnw clean test` et le téléchargement des dépendances Maven sont bloqués par l'accès réseau. Le câblage est néanmoins présent dans le `pom.xml` et les profils applicatifs.
-
-## Auth production ajoutée après retour équipe
-
-Endpoints multi-session :
-
-```text
 GET    /api/v1/auth/sessions
 DELETE /api/v1/auth/sessions/{sessionId}
 DELETE /api/v1/auth/sessions
+POST   /api/v1/auth/password/reset-request
+POST   /api/v1/auth/password/reset
 ```
 
-Endpoints reset mot de passe :
+Voyages, personnes et dépenses :
 
 ```text
-POST /api/v1/auth/password/reset-request
-POST /api/v1/auth/password/reset
+GET    /api/v1/trips
+POST   /api/v1/trips
+POST   /api/v1/trips/join-by-code
+PUT    /api/v1/trips/{tripId}/constraints
+POST   /api/v1/trips/{tripId}/persons
+GET    /api/v1/trips/{tripId}/persons
+PUT    /api/v1/trips/{tripId}/persons/{personId}
+DELETE /api/v1/trips/{tripId}/persons/{personId}
+POST   /api/v1/trips/{tripId}/expenses
+GET    /api/v1/trips/{tripId}/expenses
+PUT    /api/v1/trips/{tripId}/expenses/{expenseId}
+DELETE /api/v1/trips/{tripId}/expenses/{expenseId}
+GET    /api/v1/trips/{tripId}/summary
 ```
 
-Le token de reset est hashé en base, expire en 30 minutes et est à usage unique. L'envoi du jeton brut doit être fourni par un adaptateur SMTP/service email externe avant production publique.
+Invitations, audit et exports :
+
+```text
+POST   /api/v1/trips/{tripId}/invitations
+GET    /api/v1/trips/{tripId}/invitations
+DELETE /api/v1/trips/{tripId}/invitations/{invitationId}
+GET    /api/v1/trips/{tripId}/audit-logs
+GET    /api/v1/trips/{tripId}/exports/expenses.csv
+GET    /api/v1/trips/{tripId}/exports/summary.csv
+```
+
+## Règle de publication
+
+Le contrat OpenAPI public doit correspondre à une version stable de l’API et être généré par CI depuis le code compilé.

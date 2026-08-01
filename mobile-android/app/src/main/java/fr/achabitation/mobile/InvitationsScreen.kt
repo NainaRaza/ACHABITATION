@@ -71,7 +71,7 @@ fun invitationsContent(vm: MainViewModel, scope: LazyListScope) = with(scope) {
     item { InvitationCreateCard(vm) }
     item { Text("Invitations", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
     if (vm.state.invitations.isEmpty()) {
-        item { EmptyCard("Aucune invitation active ou historique non chargé.") }
+        item { EmptyCard("Aucune invitation.") }
     } else {
         items(vm.state.invitations, key = { it.id }) { invitation -> InvitationCard(invitation, vm) }
     }
@@ -84,11 +84,41 @@ fun InvitationCreateCard(vm: MainViewModel) {
     ElevatedCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Créer une invitation", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            SegmentedChoice("Rôle", role, listOf("PARTICIPANT" to "Participant", "ADMIN" to "Admin", "READ_ONLY" to "Lecture", "OWNER" to "Owner")) { role = it }
-            OutlinedTextField(days, { days = it }, label = { Text("Expiration en jours, 1 à 30") }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+            Text("Rôle", fontWeight = FontWeight.Bold)
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                InvitationRoleButton("PARTICIPANT", "Participant", role, { role = it }, Modifier.weight(1f))
+                InvitationRoleButton("ADMIN", "Admin", role, { role = it }, Modifier.weight(1f))
+            }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                InvitationRoleButton("READ_ONLY", "Lecture", role, { role = it }, Modifier.weight(1f))
+                InvitationRoleButton("OWNER", "Propriétaire", role, { role = it }, Modifier.weight(1f))
+            }
+            OutlinedTextField(days, { days = it }, label = { Text("Durée (jours)") }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
             Button(onClick = { vm.createInvitation(role, days) }, enabled = !vm.state.loading) { Text("Créer le code") }
         }
     }
+}
+
+@Composable
+fun InvitationRoleButton(
+    id: String,
+    label: String,
+    selected: String,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (selected == id) {
+        Button(onClick = { onSelect(id) }, modifier = modifier) { Text(label) }
+    } else {
+        OutlinedButton(onClick = { onSelect(id) }, modifier = modifier) { Text(label) }
+    }
+}
+
+fun invitationRoleLabel(role: String): String = when (role) {
+    "OWNER" -> "Propriétaire"
+    "ADMIN" -> "Admin"
+    "READ_ONLY" -> "Lecture seule"
+    else -> "Participant"
 }
 
 @Composable
@@ -100,8 +130,8 @@ fun InvitationCard(invitation: TripInvitationResponse, vm: MainViewModel) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(invitation.code, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text("Rôle : ${invitation.roleToGrant} · ${if (invitation.usable) "utilisable" else "non utilisable"}")
-                    Text("Expire : ${invitation.expiresAt ?: "—"}")
+                    Text("${invitationRoleLabel(invitation.roleToGrant)} · ${if (invitation.usable) "Actif" else "Inactif"}")
+                    Text("Expiration : ${invitation.expiresAt ?: "—"}")
                     if (invitation.revoked) Text("Révoquée")
                 }
                 Column(horizontalAlignment = Alignment.End) {

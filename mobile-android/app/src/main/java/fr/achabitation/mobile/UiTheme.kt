@@ -20,11 +20,11 @@ fun AchabitationTheme(content: @Composable () -> Unit) {
 }
 
 enum class HomeSection(val label: String, val description: String) {
-    Trips("Voyages", "Créer, rejoindre et ouvrir un voyage"),
-    Create("Créer", "Démarrer un nouveau voyage"),
-    Join("Rejoindre", "Utiliser un code d’invitation"),
-    Profile("Profil RAV", "Préférences et reste à vivre"),
-    Account("Compte", "Identité, email et déconnexion")
+    Trips("Voyages", "Mes voyages"),
+    Create("Créer un voyage", "Nouveau voyage"),
+    Join("Rejoindre un voyage", "Code d’invitation"),
+    Profile("Profil", "Reste à vivre et contraintes"),
+    Account("Compte", "Identité et sécurité")
 }
 
 enum class ExpenseStep(val label: String, val hint: String) {

@@ -35,6 +35,27 @@ ctx.addConstraintToSelectedTrip = async function (name) {
     return displayName;
 };
 
+
+ctx.removeConstraintFromSelectedTrip = async function (name) {
+    if (!ctx.ensureTripSelected()) return;
+    const key = constraintKey(name);
+    const updated = ctx.selectedTripConstraintNames().filter(existing => constraintKey(existing) !== key);
+    try {
+        state.selectedTrip = await api(`/trips/${state.selectedTrip.id}/constraints`, {
+            method: "PUT",
+            body: JSON.stringify({ customConstraints: updated })
+        });
+        writeJson("achabitation.selectedTrip", state.selectedTrip);
+        await ctx.loadTrips();
+        const refreshed = state.trips.find(t => t.id === state.selectedTrip.id);
+        if (refreshed) state.selectedTrip = refreshed;
+        await ctx.loadTripData();
+        showMessage("Contrainte supprimée.");
+    } catch (error) {
+        showMessage(`Suppression refusée : ${error.message}`, "error");
+    }
+};
+
 ctx.personHasCustomConstraint = function (person, name) {
     const key = constraintKey(name);
     return (person?.customConstraints || []).some(value => constraintKey(value) === key);
@@ -49,8 +70,16 @@ ctx.renderTripConstraints = function () {
     }
     const names = ctx.selectedTripConstraintNames();
     list.innerHTML = names.length
-        ? names.map(name => `<span class="badge">${ctx.escapeHtml(name)}</span>`).join("")
-        : `<span class="small">Aucune contrainte déclarée.</span>`;
+        ? names.map(name => `
+            <span class="badge removable-badge">
+                ${ctx.escapeHtml(name)}
+                <button type="button" class="badge-remove" data-remove-constraint="${ctx.escapeHtml(name)}" aria-label="Supprimer ${ctx.escapeHtml(name)}">×</button>
+            </span>
+        `).join("")
+        : `<span class="small">Aucune contrainte.</span>`;
+    list.querySelectorAll("[data-remove-constraint]").forEach(button => {
+        button.addEventListener("click", () => ctx.removeConstraintFromSelectedTrip(button.dataset.removeConstraint));
+    });
 };
 
 ctx.addTripConstraintFromSidebar = async function () {

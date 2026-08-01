@@ -70,16 +70,12 @@ ctx.renderCustomConstraintCheckboxes = function (selected = null) {
     const selectedSet = new Set((selected ?? ctx.selectedCustomConstraintsFromForm()).map(constraintKey));
     const names = ctx.selectedTripConstraintNames();
     if (!names.length) {
-        container.innerHTML = `<p class="small">Aucune contrainte personnalisée pour ce voyage.</p>`;
+        container.innerHTML = `<p class="small">Aucune contrainte personnalisée.</p>`;
         return;
     }
     container.innerHTML = names.map(name => `
         <label class="checkbox"><input type="checkbox" value="${ctx.escapeHtml(name)}" ${selectedSet.has(constraintKey(name)) ? "checked" : ""}> ${ctx.escapeHtml(name)}</label>
     `).join("");
-};
-
-ctx.addCustomConstraintFromForm = async function () {
-    await ctx.addCustomConstraintFromInput($("newCustomConstraintName"), true);
 };
 
 ctx.parsePresencePeriods = function () {
@@ -208,7 +204,7 @@ ctx.disablePerson = async function (id) {
 
 ctx.linkPersonToCurrentUser = async function (id) {
     if (!state.user?.userId) {
-        showMessage("Connecte-toi avant de lier un guest à ton compte.", "error");
+        showMessage("Connecte-toi avant de rattacher cette personne à ton compte.", "error");
         return;
     }
     const person = state.persons.find(p => p.id === id);
@@ -237,7 +233,7 @@ ctx.linkPersonToCurrentUser = async function (id) {
         ctx.hidePanel("postJoinClaimPanel");
         await ctx.loadProfile(false);
         await ctx.loadTripData();
-        showMessage(applyProfileToGuest ? "Guest lié à ton compte et profil appliqué." : "Guest lié à ton compte sans modifier ses données.");
+        showMessage(applyProfileToGuest ? "Personne rattachée à ton compte et profil appliqué." : "Personne rattachée à ton compte sans modifier ses données.");
     } catch (error) {
         showMessage(`Liaison refusée : ${error.message}`, "error");
     }
@@ -257,12 +253,12 @@ ctx.renderPersons = function () {
         const weight = person.livingRestHidden
             ? "Masqué"
             : person.weightMode === "AVERAGE" ? "Moyenne" : money(person.livingRest, selectedCurrency());
-        const profileBadge = person.guest ? "Guest" : `Compte lié${person.linkedUserEmail ? ` · ${person.linkedUserEmail}` : ""}`;
+        const profileBadge = person.guest ? "Invité·e" : `Compte lié${person.linkedUserEmail ? ` · ${person.linkedUserEmail}` : ""}`;
         const options = [profileBadge, person.vegetarian ? "Végétarien" : null, person.noAlcohol ? "Sans alcool" : null, ...(person.customConstraints || []), !person.active ? "Désactivé" : null]
             .filter(Boolean).map(o => `<span class="badge">${ctx.escapeHtml(o)}</span>`).join("") || "—";
         const periods = (person.presencePeriods || []).map(p => `${dateFr(p.startDate)} → ${dateFr(p.endDate)}`).join("<br>");
-        const linkButton = state.user?.userId && person.guest
-            ? `<button class="secondary small-button" type="button" data-link-person="${person.id}">Lier à mon compte</button>`
+        const linkButton = state.user?.userId && person.guest && !person.linkedUserId
+            ? `<button class="secondary small-button" type="button" data-link-person="${person.id}">Rattacher à mon compte</button>`
             : "";
         return `
             <tr>
@@ -273,7 +269,7 @@ ctx.renderPersons = function () {
                 <td><div class="row-actions">
                     <button class="secondary small-button" type="button" data-edit-person="${person.id}">Modifier</button>
                     ${linkButton}
-                    <button class="danger small-button" type="button" data-disable-person="${person.id}">Désactiver</button>
+                    ${person.active ? `<button class="danger small-button" type="button" data-disable-person="${person.id}">Désactiver</button>` : ""}
                 </div></td>
             </tr>
         `;

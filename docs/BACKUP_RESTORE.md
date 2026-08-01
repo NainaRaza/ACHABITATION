@@ -1,12 +1,12 @@
 # Sauvegarde et restauration PostgreSQL
 
-Ce document décrit une procédure minimale pour une bêta privée utilisant PostgreSQL via `infra/docker-compose.yml`.
+Cette procédure concerne les environnements PostgreSQL utilisés par ACHABITATION.
 
 ## Préconditions
 
-- Les variables `DATABASE_USER`, `DATABASE_PASSWORD` et `DATABASE_URL` doivent être définies dans un fichier `.env` local non versionné.
-- Les sauvegardes doivent être stockées hors du dépôt Git.
-- Toute sauvegarde contenant des données réelles doit être considérée comme sensible.
+- Les variables `DATABASE_USER`, `DATABASE_PASSWORD` et `DATABASE_URL` sont fournies par l’environnement ou un fichier `.env` local non versionné.
+- Les sauvegardes sont stockées hors dépôt Git.
+- Toute sauvegarde contenant des données réelles est traitée comme sensible.
 
 ## Sauvegarde locale
 
@@ -21,9 +21,16 @@ docker compose -f infra/docker-compose.yml exec -T postgres \
   > "backups/achabitation-$(date +%Y%m%d-%H%M%S).dump"
 ```
 
+Script fourni :
+
+```bash
+DATABASE_URL=postgresql://user:password@localhost:5432/achabitation \
+  ./scripts/backup-postgres.sh
+```
+
 ## Restauration locale
 
-La restauration remplace le contenu de la base cible. À utiliser uniquement sur un environnement contrôlé.
+La restauration remplace le contenu de la base cible. Elle doit être exécutée uniquement sur un environnement contrôlé.
 
 ```bash
 source .env
@@ -37,29 +44,24 @@ docker compose -f infra/docker-compose.yml exec -T postgres \
   < "$BACKUP_FILE"
 ```
 
-## Règles de sécurité minimales
+Script fourni :
 
-- Ne jamais commiter `.env`, `*.dump`, `*.sql`, `*.backup` ou une archive de sauvegarde.
-- Chiffrer les sauvegardes si elles sortent de la machine locale.
-- Tester une restauration avant toute utilisation avec des données réelles.
-- Définir une durée de conservation courte pour les données de bêta privée.
+```bash
+DATABASE_URL=postgresql://user:password@localhost:5432/achabitation \
+  ./scripts/restore-postgres.sh backups/achabitation-YYYYMMDDTHHMMSSZ.dump
+```
 
-## Reste à renforcer avant production
+## Sécurité
+
+- Ne pas commiter `.env`, `*.dump`, `*.sql`, `*.backup` ou archives de sauvegarde.
+- Chiffrer les sauvegardes exportées hors de l’environnement local.
+- Tester régulièrement la restauration.
+- Définir une durée de conservation compatible avec la politique de suppression des données.
+
+## Exigences production
 
 - Sauvegardes automatiques planifiées.
 - Chiffrement au repos.
-- Journal de restauration.
-- Test de restauration régulier.
+- Journal des restaurations.
+- Test de restauration documenté.
 - Procédure de purge des sauvegardes contenant des données supprimées par un utilisateur.
-
-
-## Scripts ajoutés
-
-Deux scripts minimaux sont fournis à la racine du projet :
-
-```bash
-DATABASE_URL=postgresql://user:password@localhost:5432/achabitation ./scripts/backup-postgres.sh
-DATABASE_URL=postgresql://user:password@localhost:5432/achabitation ./scripts/restore-postgres.sh backups/achabitation-YYYYMMDDTHHMMSSZ.dump
-```
-
-Les scripts n’intègrent aucun secret. Les identifiants doivent venir de l’environnement d’exécution ou d’un gestionnaire de secrets.

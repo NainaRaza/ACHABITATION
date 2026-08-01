@@ -70,9 +70,8 @@ import java.util.Locale
 fun summaryContent(vm: MainViewModel, scope: LazyListScope) = with(scope) {
     val state = vm.state
     val summary = state.summary
-    item { ExportCard(vm) }
     if (summary == null) {
-        item { EmptyCard("Résumé indisponible pour le moment.") }
+        item { EmptyCard("Soldes indisponibles.") }
     } else {
         item { Text("Soldes", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
         if (summary.balances.isEmpty()) {
@@ -80,12 +79,13 @@ fun summaryContent(vm: MainViewModel, scope: LazyListScope) = with(scope) {
         } else {
             items(summary.balances, key = { it.personId }) { balance -> BalanceCard(balance, summary.referenceCurrency) }
         }
-        item { Text("Remboursements suggérés", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
+        item { Text("Remboursements", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
         if (summary.settlements.isEmpty()) {
             item { EmptyCard("Aucun remboursement nécessaire.") }
         } else {
             items(summary.settlements) { settlement -> SettlementCard(settlement, summary.referenceCurrency) }
         }
+        item { ExportCard(vm) }
     }
 }
 
@@ -94,7 +94,7 @@ fun BalanceCard(balance: BalanceResponse, currency: String) {
     ElevatedCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(balance.personName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text("Payé : ${money(balance.totalPaid, currency)} · Dû : ${money(balance.totalOwed, currency)}")
+            Text("Avancé : ${money(balance.totalPaid, currency)} · Part : ${money(balance.totalOwed, currency)}")
             Text("Solde : ${money(balance.balance, currency)}", fontWeight = FontWeight.Bold)
         }
     }
@@ -116,10 +116,10 @@ fun ExportCard(vm: MainViewModel) {
     val preview = vm.state.exportPreview
     ElevatedCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Exports CSV", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("Exporter", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = vm::exportExpensesCsv, enabled = !vm.state.loading) { Text("Dépenses CSV") }
-                OutlinedButton(onClick = vm::exportSummaryCsv, enabled = !vm.state.loading) { Text("Résumé CSV") }
+                Button(onClick = vm::exportExpensesCsv, enabled = !vm.state.loading) { Text("Dépenses") }
+                OutlinedButton(onClick = vm::exportSummaryCsv, enabled = !vm.state.loading) { Text("Soldes") }
             }
             if (preview != null) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {

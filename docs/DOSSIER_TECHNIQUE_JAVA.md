@@ -6,7 +6,7 @@ ACHABITATION est une application de partage de dépenses au reste à vivre. Le p
 
 Le backend Java porte le contrat REST, l’authentification, les règles d’autorisation, la persistance, les calculs RAV, les exports CSV, l’audit et les tests automatisés.
 
-Le dossier `desktop-legacy/` contient une ancienne application Java Swing. Elle est conservée comme référence historique, mais elle ne représente plus l’architecture cible.
+Le dossier `desktop-legacy/` contient un client Java Swing legacy. Il ne représente pas l’architecture cible.
 
 ## Technologies backend
 
@@ -187,7 +187,7 @@ Le client consomme les mêmes DTO que le backend via `AchabitationApi.kt` et `Ap
 
 ## Limites techniques actuelles
 
-- Authentification opaque correcte pour bêta, mais pas encore architecture production complète.
+- Authentification opaque adaptée à la bêta ; durcissement production à finaliser.
 - Rate limiting mémoire non distribué.
 - Pas de migrations incrémentales au-delà du schéma initial.
 - CI Android présente et validée sur GitHub Actions.
