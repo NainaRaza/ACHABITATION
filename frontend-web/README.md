@@ -1,62 +1,25 @@
-# Frontend web ACHABITATION
+# Frontend web
 
-Le frontend web utilise JavaScript moderne en modules ES natifs, JSDoc typé et tests automatisés. Le lancement local ne nécessite pas `npm install`.
+Interface HTML/CSS/JavaScript modulaire, sans bundler obligatoire. Elle peut tourner séparément sur 5173 ou être embarquée dans le JAR Spring Boot.
 
-## Lancement local sans dépendances npm
-
-Windows :
-
-```powershell
-.\run-web.bat
-```
-
-Linux/macOS :
+## Lancer
 
 ```bash
 ./run-web.sh
 ```
 
-Le serveur local écoute par défaut sur `http://127.0.0.1:5173`.
+Sous Windows : `run-web.bat`.
 
-## Tests rapides sans npm install
-
-Windows :
-
-```powershell
-.\run-tests.bat
-```
-
-Linux/macOS :
+## Contrôles
 
 ```bash
 ./run-tests.sh
-```
-
-Ces tests vérifient la syntaxe des modules, les smoke tests, les tests de dépenses et les tests de flux frontend.
-
-## Validation CI optionnelle
-
-Pour lancer aussi le contrôle JSDoc/TypeScript et les tests via npm :
-
-```bash
 npm ci
 npm run ci
-```
-
-Pour les E2E Playwright :
-
-```bash
-npm ci
-npx playwright install --with-deps chromium
+npx playwright install chromium
 npm run test:e2e
 ```
 
-## Architecture
+## Documentation
 
-- `app.js` : composition de l'application et installation des modules.
-- `src/api.js` : client API web avec cookie `HttpOnly` + CSRF.
-- `src/state.js` : état applicatif.
-- `src/types.js` : contrats JSDoc partagés.
-- `src/expenses/` : logique dépenses découpée en formulaire, prévisualisation/répartition et rendu.
-- `scripts/static-server.mjs` : serveur statique local sans dépendance npm.
-
+Voir [Frontend web](../docs/09_FRONTEND_WEB.md), [API REST](../docs/07_API_REST.md) et [tests/CI](../docs/13_TESTS_CI_QUALITE.md).

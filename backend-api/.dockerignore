@@ -1,3 +1,8 @@
-target
-.data
+target/
+data/
+.env
+.env.*
+*.log
 *.mv.db
+*.trace.db
+*.lock.db

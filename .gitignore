@@ -1,18 +1,39 @@
+# Secrets et configuration locale
+.env
+.env.*
+!.env.example
+
+# Journaux et fichiers temporaires
+*.log
+*.tmp
+*.temp
+*.patch
+
 # Java / Maven
 backend-api/target/
 *.class
 
-# Local databases
+# Bases locales H2
 backend-api/data/
 *.mv.db
 *.trace.db
+*.lock.db
 
-# Frontend temporary files
+# Frontend
+frontend-web/node_modules/
 frontend-web/.cache/
 frontend-web/dist/
+frontend-web/playwright-report/
+frontend-web/test-results/
 
-# Mobile build outputs, added later
+# Android / Gradle
+mobile-android/.gradle/
+mobile-android/.kotlin/
 mobile-android/build/
+mobile-android/app/build/
+mobile-android/local.properties
+
+# iOS
 mobile-ios/build/
 
 # IDE
@@ -24,23 +45,12 @@ mobile-ios/build/
 .DS_Store
 Thumbs.db
 
-# Environment
-.env
-.env.*
-!.env.example
-!.env.*.example
-
-# Backups / exports sensibles
+# Sauvegardes et exports sensibles
 backups/
 *.dump
-*.sql
 *.backup
-*.patch
-docs/PREPROD_P0_P3_STATUS.md
-# Les migrations Flyway doivent être versionnées
+
+# Les migrations Flyway restent versionnées
 !backend-api/src/main/resources/db/
 !backend-api/src/main/resources/db/migration/
 !backend-api/src/main/resources/db/migration/*.sql
-
-# Journaux locaux
-*.log

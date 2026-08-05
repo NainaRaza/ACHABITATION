@@ -306,6 +306,30 @@ curl -s -X POST http://localhost:8080/api/v1/trips/$TRIP_ID/expenses \
 
 Le type `GLOBAL` ignore les dates de présence, mais applique toujours les exclusions viande, alcool et contraintes personnalisées.
 
+Créer une dépense de séjour :
+
+```bash
+curl -s -X POST http://localhost:8080/api/v1/trips/$TRIP_ID/expenses \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "Location du logement",
+    "date": "2026-08-01",
+    "payerPersonId": "<person-id-payeur>",
+    "totalAmount": 1200,
+    "meatAmount": 0,
+    "alcoholAmount": 0,
+    "customConstraintAmounts": {},
+    "type": "STAY",
+    "advancedMode": false,
+    "manualParticipantIds": [],
+    "currency": "EUR",
+    "exchangeRateToTripCurrency": 1
+  }'
+```
+
+Le type `STAY` utilise un poids égal au poids RAV multiplié par le nombre de nuitées. Les personnes sans nuitée ne participent pas à la répartition.
+
 Créer une dépense avancée avec participant·es manuel·les :
 
 ```bash

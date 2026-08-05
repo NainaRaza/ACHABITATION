@@ -1,8 +1,9 @@
 package com.vacances.ravtricount;
 
 public enum ExpenseType {
-    NORMAL("Dépense normale"),
-    GLOBAL("Dépense globale");
+    NORMAL("Dépense datée"),
+    GLOBAL("Dépense globale"),
+    STAY("Dépense de séjour");
 
     private final String label;
 

@@ -9,29 +9,40 @@ fail() {
   exit 1
 }
 
-echo "[SECURITY] Vérification des secrets évidents dans les fichiers suivis par Git..."
+tracked_files="$(git ls-files)"
 
-# Détecte les affectations suspectes avec une vraie valeur longue, tout en ignorant les placeholders et les noms de variables.
-if git grep -nI -E '(password|passwd|secret|token|api[_-]?key|private[_-]?key)[[:space:]]*[:=][[:space:]]*["'"'"']?[A-Za-z0-9_./+=-]{24,}' -- \
-    ':(exclude).git/**' \
-    ':(exclude)backend-api/target/**' \
-    ':(exclude)frontend-web/node_modules/**' \
-    ':(exclude)mobile-android/.gradle/**' \
-    ':(exclude)mobile-android/build/**' \
+printf '[SECURITY] Vérification du fichier d’environnement unique...\n'
+env_files="$(printf '%s\n' "$tracked_files" | grep -E '(^|/)\.env($|\.)' || true)"
+invalid_env_files="$(printf '%s\n' "$env_files" | grep -vE '^\.env\.example$' || true)"
+if [[ -n "$invalid_env_files" ]]; then
+  printf '%s\n' "$invalid_env_files" >&2
+  fail "Seul .env.example peut être versionné. Les fichiers .env réels restent locaux."
+fi
+
+printf '[SECURITY] Vérification des artefacts locaux suivis par Git...\n'
+forbidden_files="$(printf '%s\n' "$tracked_files" | grep -E '(^|/)(target|build|\.gradle|\.kotlin|node_modules|\.idea|data|playwright-report|test-results)/|(^|/)local\.properties$|\.log$|\.mv\.db$|\.trace\.db$|\.lock\.db$|(^|/)tatus$|(^|/)winget$' || true)"
+if [[ -n "$forbidden_files" ]]; then
+  printf '%s\n' "$forbidden_files" >&2
+  fail "Des fichiers générés, locaux ou sensibles sont suivis par Git."
+fi
+
+printf '[SECURITY] Vérification des traces d’infrastructure et secrets connus...\n'
+known_leaks="$(git grep -naE 'sb_secret_[A-Za-z0-9_-]+|packages\.applied-caas|internal\.api\.openai\.org|jdbc:postgresql://[^/[:space:]]+:[^@[:space:]]+@' -- . ':(exclude)**/*.md' 2>/dev/null || true)"
+if [[ -n "$known_leaks" ]]; then
+  printf '%s\n' "$known_leaks" >&2
+  fail "Une clé, une URL interne ou des identifiants intégrés à une URL ont été détectés."
+fi
+
+printf '[SECURITY] Vérification des affectations de secrets évidentes...\n'
+suspected_secrets="$({
+  git grep -naE '(password|passwd|secret|api[_-]?key|private[_-]?key)[[:space:]]*[:=][[:space:]]*[A-Za-z0-9_./+=-]{24,}' -- . \
     ':(exclude)**/*.md' \
-    ':(exclude)**/*.patch' | \
-    grep -viE 'CHANGE_ME|example|placeholder|must be set|\$\{|Provider|TokenService|accessToken|refreshToken|sessionToken|csrf|passwordEncoder|password-reset|reset-token|X-Session-Token'; then
-  fail "Secret potentiel détecté. Remplacer la valeur par une variable d'environnement ou un placeholder."
+    ':(exclude)**/*.patch' \
+    ':(exclude)frontend-web/package-lock.json' 2>/dev/null || true
+} | grep -viE 'CHANGE_ME|REMPLACER|example|placeholder|must be set|\$\{|passwordEncoder|password-reset|reset-token' || true)"
+if [[ -n "$suspected_secrets" ]]; then
+  printf '%s\n' "$suspected_secrets" >&2
+  fail "Une valeur ressemblant à un secret est présente dans un fichier suivi."
 fi
 
-echo "[SECURITY] Vérification des fichiers d'environnement sensibles..."
-if git ls-files | grep -E '(^|/)\.env(\..*)?$' | grep -vE '(^|/)\.env(\..*)?\.example$'; then
-  fail "Un fichier .env réel est suivi par Git. Seuls les fichiers *.example doivent être versionnés."
-fi
-
-echo "[SECURITY] Vérification des artefacts locaux suivis par Git..."
-if git ls-files | grep -E '(^|/)(target|build|\.gradle|node_modules)/'; then
-  fail "Des artefacts locaux sont suivis par Git. Nettoyer l'index avant release."
-fi
-
-echo "[SECURITY] OK"
+printf '[SECURITY] OK\n'

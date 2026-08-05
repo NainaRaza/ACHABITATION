@@ -65,6 +65,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 fun expensesContent(vm: MainViewModel, scope: LazyListScope) = with(scope) {
@@ -124,7 +126,7 @@ fun ExpenseFormCard(vm: MainViewModel) {
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(expense.title, fontWeight = FontWeight.Bold)
-                                Text("${dateFr(expense.date)} · ${expense.payerName ?: "—"}", style = MaterialTheme.typography.bodySmall)
+                                Text("${dateFr(expense.date)} · ${expense.payerName ?: "—"} · ${expenseTypeLabel(expense.type)}", style = MaterialTheme.typography.bodySmall)
                             }
                             Text(money(expense.totalAmount, expense.currency), fontWeight = FontWeight.Bold)
                         }
@@ -166,7 +168,22 @@ fun ExpenseEditor(expense: ExpenseResponse?, vm: MainViewModel, onDone: () -> Un
 
     val payerName = activePersons.firstOrNull { it.id == payerId }?.name ?: "à choisir"
     val amountValue = decimalOrNull(amount) ?: 0.0
-    val participantCount = if (advanced) selectedParticipants.size else activePersons.size
+    val automaticParticipants = when (type) {
+        "NORMAL" -> activePersons.filter { isPersonPresentOn(it, date) }
+        "STAY" -> activePersons.filter { stayNightCount(it) > 0L }
+        else -> activePersons
+    }
+    val participantCount = if (advanced) {
+        selectedParticipants.count { selectedId ->
+            if (type != "STAY") {
+                true
+            } else {
+                activePersons.firstOrNull { it.id == selectedId }
+                    ?.let { stayNightCount(it) > 0L }
+                    ?: false
+            }
+        }
+    } else automaticParticipants.size
 
     ElevatedCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -198,6 +215,7 @@ fun ExpenseEditor(expense: ExpenseResponse?, vm: MainViewModel, onDone: () -> Un
                 ExpenseStep.Payer -> ExpensePayerStep(activePersons = activePersons, payerId = payerId, onPayer = { payerId = it })
                 ExpenseStep.Split -> ExpenseSplitStep(
                     activePersons = activePersons,
+                    type = type,
                     advanced = advanced,
                     onAdvanced = { advanced = it },
                     selectedParticipants = selectedParticipants,
@@ -332,7 +350,8 @@ fun ExpenseEssentialStep(
             OutlinedTextField(date, onDate, label = { Text("Date") }, modifier = Modifier.weight(1f), singleLine = true)
             MoneyField("Montant", amount, Modifier.weight(1f), onAmount)
         }
-        SegmentedChoice("Type", type, listOf("NORMAL" to "Datée", "GLOBAL" to "Globale"), onType)
+        SegmentedChoice("Type", type, listOf("NORMAL" to "Datée", "GLOBAL" to "Globale", "STAY" to "Séjour"), onType)
+        Text(expenseTypeDescription(type), style = MaterialTheme.typography.bodySmall)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(currency, onCurrency, label = { Text("Devise") }, modifier = Modifier.weight(1f), singleLine = true)
             MoneyField("Taux vers $tripCurrency", exchangeRate, Modifier.weight(1f), onExchangeRate)
@@ -358,6 +377,7 @@ fun ExpensePayerStep(activePersons: List<PersonResponse>, payerId: String, onPay
 @Composable
 fun ExpenseSplitStep(
     activePersons: List<PersonResponse>,
+    type: String,
     advanced: Boolean,
     onAdvanced: (Boolean) -> Unit,
     selectedParticipants: Set<String>,
@@ -372,12 +392,20 @@ fun ExpenseSplitStep(
                 OutlinedButton(onClick = { onSelected(emptySet()) }, modifier = Modifier.weight(1f)) { Text("Aucun") }
             }
             activePersons.forEach { person ->
+                val nights = stayNightCount(person)
+                val stayEligible = type != "STAY" || nights > 0L
+                val periods = person.presencePeriods.joinToString(" · ") { "${dateFr(it.startDate)} → ${dateFr(it.endDate)}" }
+                val detail = if (type == "STAY") {
+                    "$periods · $nights nuitée${if (nights > 1) "s" else ""}${if (stayEligible) "" else " · non éligible"}"
+                } else periods
                 PersonSelectableRow(
                     label = person.name,
-                    detail = person.presencePeriods.joinToString(" · ") { "${dateFr(it.startDate)} → ${dateFr(it.endDate)}" },
-                    checked = selectedParticipants.contains(person.id),
+                    detail = detail,
+                    checked = stayEligible && selectedParticipants.contains(person.id),
                     onChange = {
-                        onSelected(if (selectedParticipants.contains(person.id)) selectedParticipants - person.id else selectedParticipants + person.id)
+                        if (stayEligible) {
+                            onSelected(if (selectedParticipants.contains(person.id)) selectedParticipants - person.id else selectedParticipants + person.id)
+                        }
                     }
                 )
             }
@@ -400,6 +428,9 @@ fun ExpenseOptionsStep(
     val constraintNames = trip.customConstraints.toList().sortedWith(String.CASE_INSENSITIVE_ORDER)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Montants par contrainte", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        if (type == "STAY") {
+            Text("Chaque part est pondérée par le reste à vivre et le nombre de nuitées, puis les exclusions sont appliquées.", style = MaterialTheme.typography.bodySmall)
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MoneyField("Part viande", meat, Modifier.weight(1f), onMeat)
             MoneyField("Part alcool", alcohol, Modifier.weight(1f), onAlcohol)
@@ -435,6 +466,7 @@ fun ExpenseReviewPanel(
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("Aperçu", fontWeight = FontWeight.Bold)
             Text(if (title.isBlank()) "Libellé à renseigner" else title)
+            Text(expenseTypeLabel(type), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
             Text("${money(amount, currency)} · $payerName · $participantCount participant${if (participantCount > 1) "s" else ""}")
             if (currency != tripCurrency) Text("Converti vers $tripCurrency avec le taux $exchangeRate")
         }
@@ -454,6 +486,35 @@ fun PersonSelectableRow(label: String, detail: String, checked: Boolean, onChang
         }
     }
 }
+
+fun expenseTypeLabel(type: String): String = when (type) {
+    "GLOBAL" -> "Dépense globale"
+    "STAY" -> "Dépense de séjour"
+    else -> "Dépense datée"
+}
+
+fun expenseTypeDescription(type: String): String = when (type) {
+    "GLOBAL" -> "Répartie entre toutes les personnes éligibles du voyage, sans tenir compte des dates de présence."
+    "STAY" -> "Répartie selon le reste à vivre multiplié par le nombre de nuitées."
+    else -> "Répartie entre les personnes présentes à la date indiquée."
+}
+
+fun stayNightCount(person: PersonResponse): Long = person.presencePeriods.sumOf { period ->
+    runCatching {
+        val start = LocalDate.parse(period.startDate)
+        val end = LocalDate.parse(period.endDate)
+        ChronoUnit.DAYS.between(start, end).coerceAtLeast(0L)
+    }.getOrDefault(0L)
+}
+
+fun isPersonPresentOn(person: PersonResponse, date: String): Boolean = runCatching {
+    val target = LocalDate.parse(date)
+    person.presencePeriods.any { period ->
+        val start = LocalDate.parse(period.startDate)
+        val end = LocalDate.parse(period.endDate)
+        !target.isBefore(start) && !target.isAfter(end)
+    }
+}.getOrDefault(false)
 
 fun initialExpenseCustomAmounts(expense: ExpenseResponse?, trip: TripResponse): Map<String, String> {
     val result = linkedMapOf<String, String>()

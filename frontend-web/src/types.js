@@ -1,7 +1,7 @@
 // @ts-check
 
 /**
- * @typedef {'NORMAL' | 'GLOBAL'} ExpenseType
+ * @typedef {'NORMAL' | 'GLOBAL' | 'STAY'} ExpenseType
  */
 
 /**

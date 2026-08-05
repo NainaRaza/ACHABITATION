@@ -129,6 +129,111 @@ class BalanceCalculatorTest {
     }
 
     @Test
+    void stayExpenseCombinesNightCountAndLivingRestWeighting() {
+        List<DomainPerson> persons = List.of(
+                person(sofiaId, "Sofia", "2000", WeightMode.LIVING_REST, false, false, true,
+                        List.of(period(LocalDate.of(2026, 8, 1), LocalDate.of(2026, 8, 11)))),
+                person(karimId, "Karim", "1000", WeightMode.LIVING_REST, false, false, true,
+                        List.of(period(LocalDate.of(2026, 8, 1), LocalDate.of(2026, 8, 6))))
+        );
+        DomainExpense expense = expense("Location", AUG_02, sofiaId, "500", "0", "0", ExpenseType.STAY, false, Set.of(), "EUR", "1");
+
+        Map<UUID, BigDecimal> shares = calculator.calculateSharesForExpense(expense, persons);
+
+        // Sofia : 2 000 × 10 nuitées ; Karim : 1 000 × 5 nuitées.
+        assertThat(shares.get(sofiaId)).isEqualByComparingTo("400.00");
+        assertThat(shares.get(karimId)).isEqualByComparingTo("100.00");
+        assertThat(sum(shares)).isEqualByComparingTo("500.00");
+    }
+
+    @Test
+    void stayExpenseKeepsAlcoholAndCustomConstraintExclusions() {
+        DomainPerson sofia = new DomainPerson(
+                sofiaId, "Sofia", new BigDecimal("1000"), WeightMode.LIVING_REST, false, false, Set.of(), true,
+                List.of(period(LocalDate.of(2026, 8, 1), LocalDate.of(2026, 8, 11)))
+        );
+        DomainPerson karim = new DomainPerson(
+                karimId, "Karim", new BigDecimal("1000"), WeightMode.LIVING_REST, false, true, Set.of("Sans porc"), true,
+                List.of(period(LocalDate.of(2026, 8, 1), LocalDate.of(2026, 8, 6)))
+        );
+        DomainExpense expense = new DomainExpense(
+                UUID.randomUUID(),
+                "Location avec options",
+                AUG_02,
+                sofiaId,
+                new BigDecimal("120"),
+                BigDecimal.ZERO,
+                new BigDecimal("30"),
+                Map.of("Sans porc", new BigDecimal("30")),
+                ExpenseType.STAY,
+                false,
+                Set.of(),
+                "EUR",
+                BigDecimal.ONE
+        );
+
+        Map<UUID, BigDecimal> shares = calculator.calculateSharesForExpense(expense, List.of(sofia, karim));
+
+        assertThat(shares.get(sofiaId)).isEqualByComparingTo("100.00");
+        assertThat(shares.get(karimId)).isEqualByComparingTo("20.00");
+        assertThat(sum(shares)).isEqualByComparingTo("120.00");
+    }
+
+    @Test
+    void stayExpenseUsesAverageRavWeightThenAppliesNightCount() {
+        List<DomainPerson> persons = List.of(
+                person(sofiaId, "Sofia", "2000", WeightMode.LIVING_REST, false, false, true,
+                        List.of(period(LocalDate.of(2026, 8, 1), LocalDate.of(2026, 8, 11)))),
+                person(karimId, "Karim", "0", WeightMode.AVERAGE, false, false, true,
+                        List.of(period(LocalDate.of(2026, 8, 1), LocalDate.of(2026, 8, 6)))),
+                person(linaId, "Lina", "1000", WeightMode.LIVING_REST, false, false, true,
+                        List.of(period(LocalDate.of(2026, 8, 1), LocalDate.of(2026, 8, 11))))
+        );
+        DomainExpense expense = expense("Location", AUG_02, sofiaId, "375", "0", "0", ExpenseType.STAY, false, Set.of(), "EUR", "1");
+
+        Map<UUID, BigDecimal> shares = calculator.calculateSharesForExpense(expense, persons);
+
+        // Poids RAV moyen de Karim : 1 500. Poids finaux : 20 000, 7 500 et 10 000.
+        assertThat(shares.get(sofiaId)).isEqualByComparingTo("200.00");
+        assertThat(shares.get(karimId)).isEqualByComparingTo("75.00");
+        assertThat(shares.get(linaId)).isEqualByComparingTo("100.00");
+        assertThat(sum(shares)).isEqualByComparingTo("375.00");
+    }
+
+    @Test
+    void stayExpenseExcludesPersonWithoutAnyNight() {
+        List<DomainPerson> persons = List.of(
+                person(sofiaId, "Sofia", "1000", WeightMode.LIVING_REST, false, false, true, fullStay()),
+                person(karimId, "Karim", "1000", WeightMode.LIVING_REST, false, false, true,
+                        List.of(period(AUG_10, AUG_10)))
+        );
+        DomainExpense expense = expense("Location", AUG_02, sofiaId, "100", "0", "0", ExpenseType.STAY, false, Set.of(), "EUR", "1");
+
+        Map<UUID, BigDecimal> shares = calculator.calculateSharesForExpense(expense, persons);
+
+        assertThat(shares.get(sofiaId)).isEqualByComparingTo("100.00");
+        assertThat(shares.get(karimId)).isEqualByComparingTo("0.00");
+    }
+
+    @Test
+    void advancedStayExpenseKeepsNightWeightingForSelectedParticipants() {
+        List<DomainPerson> persons = List.of(
+                person(sofiaId, "Sofia", "1000", WeightMode.LIVING_REST, false, false, true,
+                        List.of(period(LocalDate.of(2026, 8, 1), LocalDate.of(2026, 8, 11)))),
+                person(karimId, "Karim", "1000", WeightMode.LIVING_REST, false, false, true,
+                        List.of(period(LocalDate.of(2026, 8, 1), LocalDate.of(2026, 8, 6)))),
+                person(linaId, "Lina", "1000", WeightMode.LIVING_REST, false, false, true, fullStay())
+        );
+        DomainExpense expense = expense("Location ciblée", AUG_02, sofiaId, "150", "0", "0", ExpenseType.STAY, true, Set.of(sofiaId, karimId), "EUR", "1");
+
+        Map<UUID, BigDecimal> shares = calculator.calculateSharesForExpense(expense, persons);
+
+        assertThat(shares.get(sofiaId)).isEqualByComparingTo("100.00");
+        assertThat(shares.get(karimId)).isEqualByComparingTo("50.00");
+        assertThat(shares.get(linaId)).isEqualByComparingTo("0.00");
+    }
+
+    @Test
     void advancedExpenseUsesOnlyManualParticipants() {
         List<DomainPerson> persons = List.of(
                 person(sofiaId, "Sofia", "3000", WeightMode.LIVING_REST, false, false, true, fullStay()),
@@ -297,6 +402,19 @@ class BalanceCalculatorTest {
                 .hasMessageContaining("part alcool est positive");
     }
 
+
+    @Test
+    void validationBlocksStayExpenseWhenNoEligiblePersonHasAnyNight() {
+        List<DomainPerson> persons = List.of(
+                person(sofiaId, "Sofia", "1000", WeightMode.LIVING_REST, false, false, true, List.of(period(AUG_10, AUG_10)))
+        );
+        DomainExpense expense = expense("Location", AUG_02, sofiaId, "100", "0", "0", ExpenseType.STAY, false, Set.of(), "EUR", "1");
+
+        assertThatThrownBy(() -> calculator.validateExpenseHasParticipants(expense, persons))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Dépense de séjour impossible")
+                .hasMessageContaining("au moins une nuitée");
+    }
 
     @Test
     void customConstraintAmountExcludesPersonsWhoHaveThatConstraint() {

@@ -39,7 +39,7 @@ fr/achabitation/infrastructure  entités JPA et repositories
 
 ### Couche `domain`
 
-La couche domaine ne dépend pas de Spring. Elle contient les règles de calcul : personnes actives, dates de présence, dépenses datées/mutualisées voyage/avancées, exclusions viande/alcool/contraintes, RAV classique, poids moyen, devises, soldes et remboursements.
+La couche domaine ne dépend pas de Spring. Elle contient les règles de calcul : personnes actives, dates de présence, dépenses datées/globales/de séjour/avancées, exclusions viande/alcool/contraintes, RAV classique, poids moyen, devises, soldes et remboursements.
 
 ### Couche `application`
 

@@ -37,7 +37,8 @@ Le périmètre actuel couvre :
 - contraintes personnalisées déclarées au niveau du voyage ;
 - périodes de présence ;
 - dépenses datées ;
-- dépenses mutualisées voyage ;
+- dépenses globales ;
+- dépenses de séjour pondérées par RAV et nuitées ;
 - dépenses avancées avec participant·es manuel·les ;
 - montants spécifiques viande, alcool et contraintes personnalisées ;
 - devise de référence du voyage ;
@@ -150,7 +151,7 @@ Une dépense contient :
 - montant viande ;
 - montant alcool ;
 - montants par contrainte personnalisée ;
-- type `NORMAL` ou `GLOBAL` ;
+- type `NORMAL`, `GLOBAL` ou `STAY` ;
 - mode avancé ou non ;
 - participant·es manuel·les si mode avancé ;
 - devise ;
@@ -170,11 +171,21 @@ Une dépense mutualisée voyage correspond au type technique `GLOBAL`. Elle igno
 
 Elle n’ignore pas les exclusions : les blocs viande, alcool et contraintes personnalisées restent appliqués. Par exemple, si une dépense mutualisée voyage contient une part alcool, les personnes marquées sans alcool ne paient pas cette part.
 
-### 4.3 Mode avancé
+### 4.3 Dépense de séjour
 
-En mode avancé, les participant·es sont sélectionné·es manuellement. Le backend valide que la dépense concerne au moins une personne.
+Une dépense de séjour correspond au type technique `STAY`. Elle concerne les personnes actives ayant au moins une nuitée pendant le voyage. Sa pondération combine le reste à vivre et la durée de présence :
 
-### 4.4 Exclusions
+```text
+poids effectif = poids RAV × nombre de nuitées
+```
+
+Le nombre de nuitées d'une période est la différence en jours entre la date de début et la date de fin. Une présence du 1er au 2 août représente donc une nuitée. Les blocs viande, alcool et contraintes personnalisées restent appliqués.
+
+### 4.4 Mode avancé
+
+En mode avancé, les participant·es sont sélectionné·es manuellement. Pour une dépense de séjour, les personnes sélectionnées restent pondérées selon `RAV × nuitées` et doivent avoir au moins une nuitée. Le backend valide que la dépense concerne au moins une personne.
+
+### 4.5 Exclusions
 
 - Une personne végétarienne ne participe pas au bloc viande.
 - Une personne sans alcool ne participe pas au bloc alcool.
@@ -182,13 +193,13 @@ En mode avancé, les participant·es sont sélectionné·es manuellement. Le bac
 
 Le reste du montant est réparti selon les règles générales.
 
-### 4.5 RAV classique
+### 4.6 RAV classique
 
 En mode `LIVING_REST`, la part d’une personne est proportionnelle à son RAV.
 
 Une personne en mode `LIVING_REST` doit avoir un RAV strictement positif.
 
-### 4.6 Poids moyen
+### 4.7 Poids moyen
 
 En mode `AVERAGE`, la personne utilise la moyenne des RAV exploitables des autres participant·es du bloc.
 

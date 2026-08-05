@@ -9,5 +9,6 @@ assert.doesNotMatch(html, /dashboardAddExpenseBtn|dashboardAddPersonBtn|dashboar
 assert.doesNotMatch(html, /topSelectedTripName|backendStatus/);
 assert.doesNotMatch(html, /addCustomConstraintBtn|newCustomConstraintName/);
 assert.match(html, /data-tab="summary"[^>]*>Soldes</);
+assert.match(html, /<option value="STAY">Séjour — RAV × nuitées<\/option>/);
 
 console.log("Frontend UI structure tests OK");

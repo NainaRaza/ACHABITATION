@@ -325,6 +325,69 @@ class AchabitationApiIntegrationTest {
     }
 
     @Test
+    void stayExpenseIsAcceptedAndWeightedByNightsAndLivingRest() throws Exception {
+        AuthSession owner = registerUser("stay-expense-owner@example.com");
+        UUID tripId = createTrip(owner);
+
+        UUID sofiaId = createPerson(owner, tripId, """
+                {
+                  "name": "Sofia",
+                  "livingRest": 1000,
+                  "weightMode": "LIVING_REST",
+                  "advancedLivingRest": false,
+                  "vegetarian": false,
+                  "noAlcohol": false,
+                  "presencePeriods": [
+                    {"startDate": "2026-08-01", "endDate": "2026-08-11"}
+                  ]
+                }
+                """);
+        createPerson(owner, tripId, """
+                {
+                  "name": "Karim",
+                  "livingRest": 1000,
+                  "weightMode": "LIVING_REST",
+                  "advancedLivingRest": false,
+                  "vegetarian": false,
+                  "noAlcohol": false,
+                  "presencePeriods": [
+                    {"startDate": "2026-08-01", "endDate": "2026-08-06"}
+                  ]
+                }
+                """);
+
+        createExpense(owner, tripId, """
+                {
+                  "title": "Location du séjour",
+                  "date": "2026-08-01",
+                  "payerPersonId": "%s",
+                  "totalAmount": 300,
+                  "meatAmount": 0,
+                  "alcoholAmount": 0,
+                  "type": "STAY",
+                  "advancedMode": false,
+                  "manualParticipantIds": [],
+                  "currency": "EUR",
+                  "exchangeRateToTripCurrency": 1
+                }
+                """.formatted(sofiaId));
+
+        mockMvc.perform(get("/api/v1/trips/{tripId}/expenses", tripId)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(owner)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].type").value("STAY"));
+
+        mockMvc.perform(get("/api/v1/trips/{tripId}/summary", tripId)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(owner)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.balances[?(@.personName == 'Sofia')].totalOwed", contains(200.0)))
+                .andExpect(jsonPath("$.balances[?(@.personName == 'Karim')].totalOwed", contains(100.0)))
+                .andExpect(jsonPath("$.settlements", hasSize(1)))
+                .andExpect(jsonPath("$.settlements[0].amount").value(100.0));
+    }
+
+    @Test
     void authenticationAndTripMembershipAreRequired() throws Exception {
         AuthSession owner = registerUser("security-owner@example.com");
         AuthSession outsider = registerUser("security-outsider@example.com");

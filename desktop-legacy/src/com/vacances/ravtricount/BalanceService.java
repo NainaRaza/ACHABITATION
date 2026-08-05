@@ -26,13 +26,16 @@ public class BalanceService {
             return shares;
         }
 
+        boolean stayWeighted = expense.getType() == ExpenseType.STAY;
+
         if (expense.isAdvancedMode()) {
             List<Person> manualParticipants = persons.stream()
                     .filter(Person::isActive)
                     .filter(p -> expense.getManualParticipantIds().contains(p.getId()))
                     .filter(this::canParticipateInAllocation)
+                    .filter(p -> !stayWeighted || hasPositiveNightCount(p))
                     .toList();
-            addAllocation(shares, expense.getTotalAmount(), manualParticipants);
+            addAllocation(shares, expense.getTotalAmount(), manualParticipants, stayWeighted);
             return shares;
         }
 
@@ -41,7 +44,7 @@ public class BalanceService {
                     .filter(Person::isActive)
                     .filter(this::canParticipateInAllocation)
                     .toList();
-            addAllocation(shares, expense.getTotalAmount(), globalParticipants);
+            addAllocation(shares, expense.getTotalAmount(), globalParticipants, false);
             return shares;
         }
 
@@ -55,8 +58,8 @@ public class BalanceService {
 
         List<Person> present = persons.stream()
                 .filter(Person::isActive)
-                .filter(p -> p.isPresentOn(expense.getDate()))
                 .filter(this::canParticipateInAllocation)
+                .filter(p -> stayWeighted ? hasPositiveNightCount(p) : p.isPresentOn(expense.getDate()))
                 .toList();
 
         List<Person> meatParticipants = present.stream()
@@ -67,9 +70,9 @@ public class BalanceService {
                 .filter(p -> !p.isNoAlcohol())
                 .toList();
 
-        addAllocation(shares, general, present);
-        addAllocation(shares, meat, meatParticipants);
-        addAllocation(shares, alcohol, alcoholParticipants);
+        addAllocation(shares, general, present, stayWeighted);
+        addAllocation(shares, meat, meatParticipants, stayWeighted);
+        addAllocation(shares, alcohol, alcoholParticipants, stayWeighted);
 
         return shares;
     }
@@ -160,12 +163,16 @@ public class BalanceService {
                 .filter(this::canParticipateInAllocation)
                 .toList();
 
+        boolean stayWeighted = expense.getType() == ExpenseType.STAY;
+
         if (expense.isAdvancedMode()) {
             List<Person> manualParticipants = eligibleActivePersons.stream()
                     .filter(p -> expense.getManualParticipantIds().contains(p.getId()))
+                    .filter(p -> !stayWeighted || hasPositiveNightCount(p))
                     .toList();
             if (manualParticipants.isEmpty()) {
-                throw new IllegalArgumentException("Dépense impossible : aucune personne active avec un reste à vivre positif ou en mode moyenne n'est sélectionnée en mode avancé.");
+                String prefix = stayWeighted ? "Dépense de séjour impossible : " : "Dépense impossible : ";
+                throw new IllegalArgumentException(prefix + "aucune personne active éligible n'est sélectionnée en mode avancé.");
             }
             return;
         }
@@ -186,7 +193,7 @@ public class BalanceService {
         }
 
         List<Person> present = eligibleActivePersons.stream()
-                .filter(p -> p.isPresentOn(expense.getDate()))
+                .filter(p -> stayWeighted ? hasPositiveNightCount(p) : p.isPresentOn(expense.getDate()))
                 .toList();
         List<Person> meatParticipants = present.stream()
                 .filter(p -> !p.isVegetarian())
@@ -197,7 +204,9 @@ public class BalanceService {
 
         List<String> blockingReasons = new ArrayList<>();
         if (general.signum() > 0 && present.isEmpty()) {
-            blockingReasons.add("la part générale ne concerne personne à la date indiquée");
+            blockingReasons.add(stayWeighted
+                    ? "la part générale ne concerne aucune personne avec au moins une nuitée"
+                    : "la part générale ne concerne personne à la date indiquée");
         }
         if (meat.signum() > 0 && meatParticipants.isEmpty()) {
             blockingReasons.add("la part viande est positive mais aucune personne concernée ne peut la payer");
@@ -207,7 +216,8 @@ public class BalanceService {
         }
 
         if (!blockingReasons.isEmpty()) {
-            throw new IllegalArgumentException("Dépense impossible : " + String.join(" ; ", blockingReasons) + ".");
+            String prefix = stayWeighted ? "Dépense de séjour impossible : " : "Dépense impossible : ";
+            throw new IllegalArgumentException(prefix + String.join(" ; ", blockingReasons) + ".");
         }
     }
 
@@ -216,6 +226,7 @@ public class BalanceService {
             return persons.stream()
                     .filter(Person::isActive)
                     .filter(p -> expense.getManualParticipantIds().contains(p.getId()))
+                    .filter(p -> expense.getType() != ExpenseType.STAY || hasPositiveNightCount(p))
                     .map(Person::getName)
                     .collect(Collectors.joining(", "));
         }
@@ -227,19 +238,19 @@ public class BalanceService {
         }
         return persons.stream()
                 .filter(Person::isActive)
-                .filter(p -> p.isPresentOn(expense.getDate()))
+                .filter(p -> expense.getType() == ExpenseType.STAY ? hasPositiveNightCount(p) : p.isPresentOn(expense.getDate()))
                 .map(Person::getName)
                 .collect(Collectors.joining(", "));
     }
 
-    private void addAllocation(Map<String, BigDecimal> shares, BigDecimal amount, List<Person> participants) {
-        Map<String, BigDecimal> allocation = allocateProportionally(amount, participants);
+    private void addAllocation(Map<String, BigDecimal> shares, BigDecimal amount, List<Person> participants, boolean stayWeighted) {
+        Map<String, BigDecimal> allocation = allocateProportionally(amount, participants, stayWeighted);
         for (Map.Entry<String, BigDecimal> entry : allocation.entrySet()) {
             shares.put(entry.getKey(), shares.getOrDefault(entry.getKey(), ZERO).add(entry.getValue()).setScale(2, RoundingMode.HALF_UP));
         }
     }
 
-    private Map<String, BigDecimal> allocateProportionally(BigDecimal amount, List<Person> participants) {
+    private Map<String, BigDecimal> allocateProportionally(BigDecimal amount, List<Person> participants, boolean stayWeighted) {
         Map<String, BigDecimal> result = new LinkedHashMap<>();
         BigDecimal scaledAmount = safe(amount);
         if (scaledAmount.signum() <= 0 || participants == null || participants.isEmpty()) {
@@ -248,12 +259,13 @@ public class BalanceService {
 
         List<Person> eligible = participants.stream()
                 .filter(this::canParticipateInAllocation)
+                .filter(person -> !stayWeighted || hasPositiveNightCount(person))
                 .toList();
         if (eligible.isEmpty()) {
             return result;
         }
 
-        Map<String, BigDecimal> weights = calculateEffectiveWeights(eligible);
+        Map<String, BigDecimal> weights = calculateEffectiveWeights(eligible, stayWeighted);
         BigDecimal totalWeight = weights.values().stream()
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         if (totalWeight.signum() <= 0) {
@@ -293,7 +305,7 @@ public class BalanceService {
         return result;
     }
 
-    private Map<String, BigDecimal> calculateEffectiveWeights(List<Person> eligible) {
+    private Map<String, BigDecimal> calculateEffectiveWeights(List<Person> eligible, boolean stayWeighted) {
         Map<String, BigDecimal> weights = new LinkedHashMap<>();
         List<Person> ravBasedPersons = eligible.stream()
                 .filter(p -> !p.isAverageWeight())
@@ -302,7 +314,7 @@ public class BalanceService {
 
         if (ravBasedPersons.isEmpty()) {
             for (Person person : eligible) {
-                weights.put(person.getId(), BigDecimal.ONE);
+                weights.put(person.getId(), applyNightWeight(BigDecimal.ONE, person, stayWeighted));
             }
             return weights;
         }
@@ -313,13 +325,20 @@ public class BalanceService {
         BigDecimal averageWeight = referenceTotal.divide(BigDecimal.valueOf(ravBasedPersons.size()), 10, RoundingMode.HALF_UP);
 
         for (Person person : eligible) {
-            if (person.isAverageWeight()) {
-                weights.put(person.getId(), averageWeight);
-            } else {
-                weights.put(person.getId(), person.getLivingRest());
-            }
+            BigDecimal financialWeight = person.isAverageWeight() ? averageWeight : person.getLivingRest();
+            weights.put(person.getId(), applyNightWeight(financialWeight, person, stayWeighted));
         }
         return weights;
+    }
+
+    private BigDecimal applyNightWeight(BigDecimal financialWeight, Person person, boolean stayWeighted) {
+        return stayWeighted
+                ? financialWeight.multiply(BigDecimal.valueOf(person.getNightCount()))
+                : financialWeight;
+    }
+
+    private boolean hasPositiveNightCount(Person person) {
+        return person != null && person.getNightCount() > 0L;
     }
 
     private boolean canParticipateInAllocation(Person person) {

@@ -26,7 +26,7 @@ achabitation:
   auth:
     cookie:
       secure: ${AUTH_COOKIE_SECURE:true}
-      same-site: Strict
+      same-site: ${AUTH_COOKIE_SAME_SITE:Strict}
       max-age-days: ${AUTH_COOKIE_MAX_AGE_DAYS:30}
     require-email-verification: false
   app:

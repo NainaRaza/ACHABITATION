@@ -108,7 +108,7 @@ public class SummaryPanel extends JPanel {
                 .append(UiUtils.money(expense.getTotalAmount()))
                 .append("\n");
 
-        if (expense.getType() == ExpenseType.NORMAL && !expense.isAdvancedMode()) {
+        if (expense.getType() != ExpenseType.GLOBAL && !expense.isAdvancedMode()) {
             BigDecimal general = expense.getTotalAmount()
                     .subtract(expense.getMeatAmount())
                     .subtract(expense.getAlcoholAmount())

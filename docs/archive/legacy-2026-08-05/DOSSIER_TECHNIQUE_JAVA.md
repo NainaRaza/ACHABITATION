@@ -113,7 +113,7 @@ Règles importantes : nom unique par voyage après normalisation, RAV strictemen
 
 Création, modification, liste et suppression des dépenses. Le service valide le payeur, les dates, les montants, les contraintes personnalisées et le fait qu’une dépense concerne au moins une personne.
 
-Une dépense `GLOBAL` ignore les dates de présence dans le calcul, mais conserve les blocs viande, alcool et contraintes personnalisées. Une dépense avancée utilise `manualParticipantIds`.
+Une dépense `GLOBAL` ignore les dates de présence dans le calcul, mais conserve les blocs viande, alcool et contraintes personnalisées. Une dépense `STAY` utilise les personnes ayant au moins une nuitée et applique un poids `RAV × nuitées`. Une dépense avancée utilise `manualParticipantIds` ; avec le type `STAY`, la pondération par nuitées reste active.
 
 ### `SummaryService`, `ExportService`, `AuditService`
 
@@ -130,6 +130,7 @@ Types de dépenses :
 ```text
 NORMAL : prend en compte les dates de présence, sauf mode avancé manuel.
 GLOBAL : mutualise la dépense hors dates de présence.
+STAY   : répartit la dépense selon le RAV multiplié par le nombre de nuitées.
 ```
 
 Modes de poids :

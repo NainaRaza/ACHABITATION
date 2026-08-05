@@ -43,7 +43,7 @@ public class ExportService {
                     .append(number(expense.getMeatAmount())).append(';')
                     .append(number(expense.getAlcoholAmount())).append(';')
                     .append(cell(expense.getCustomConstraintAmounts().toString())).append(';')
-                    .append(cell(String.valueOf(expense.getType()))).append(';')
+                    .append(cell(expense.getType() == null ? "Datée" : expense.getType().label())).append(';')
                     .append(cell(expense.getCurrency())).append(';')
                     .append(expense.getExchangeRateToTripCurrency()).append('\n');
         }

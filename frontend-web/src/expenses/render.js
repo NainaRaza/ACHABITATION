@@ -3,16 +3,20 @@
 /** @typedef {import("../types.js").Expense} Expense */
 /** @typedef {import("../types.js").AppState} AppState */
 import { badge, button, element, emptyTableRow, option, paragraph, replaceChildren, text } from "../dom.js";
-import { buildAllocationPreview, concernedPersonsForExpense, splitExpenseAmounts } from "./allocation.js";
+import { buildAllocationPreview, concernedPersonsForExpense, splitExpenseAmounts, stayNightCount } from "./allocation.js";
 
-function chip(person) {
-    return element("span", { className: "person-chip", text: person?.name || "—" });
+function chip(person, suffix = "") {
+    const label = person?.name || "—";
+    return element("span", { className: "person-chip", text: suffix ? `${label} · ${suffix}` : label });
 }
 
-function participantChips(persons) {
+function participantChips(persons, showNights = false) {
     if (!persons.length) return badge("Aucune", "badge warning");
     const wrapper = element("span", { className: "participant-list" });
-    persons.forEach(person => wrapper.appendChild(chip(person)));
+    persons.forEach(person => {
+        const nights = showNights ? stayNightCount(person) : 0;
+        wrapper.appendChild(chip(person, showNights ? `${nights} nuitée${nights > 1 ? "s" : ""}` : ""));
+    });
     return wrapper;
 }
 
@@ -89,7 +93,7 @@ export function renderAllocationPreview(container, expense, persons, helpers) {
             const rowChildren = [
                 element("strong", { text: `${row.label} ${helpers.money(row.amount, expense.currency)}` }),
                 element("br"),
-                participantChips(row.included)
+                participantChips(row.included, expense.type === "STAY")
             ];
             if (row.excluded.length) {
                 rowChildren.push(element("br"), excludedLine(row.excluded));
@@ -112,7 +116,9 @@ export function expenseDetails(expense, money) {
 }
 
 export function expenseTypeLabel(type) {
-    return type === "GLOBAL" ? "Globale" : "Datée";
+    if (type === "GLOBAL") return "Globale";
+    if (type === "STAY") return "Séjour";
+    return "Datée";
 }
 
 export function renderConcernedPersons(expense, persons, helpers) {
@@ -125,14 +131,18 @@ export function renderConcernedPersons(expense, persons, helpers) {
         ]);
     }
 
-    const label = expense.advancedMode
-        ? "Mode avancé"
-        : expense.type === "GLOBAL"
-            ? "Globale · contraintes appliquées"
-            : "Datée · présence / végé / alcool / contraintes";
+    const label = expense.type === "STAY"
+        ? expense.advancedMode
+            ? "Séjour · sélection manuelle · RAV × nuitées"
+            : "Séjour · RAV × nuitées · contraintes appliquées"
+        : expense.advancedMode
+            ? "Mode avancé"
+            : expense.type === "GLOBAL"
+                ? "Globale · contraintes appliquées"
+                : "Datée · présence / végé / alcool / contraintes";
     const names = concerned.map(person => person.name).join(", ");
     const wrapper = element("span", {});
-    wrapper.appendChild(element("div", { className: "participant-list", title: names }, concerned.map(chip)));
+    wrapper.appendChild(element("div", { className: "participant-list", title: names }, concerned.map(person => chip(person))));
     wrapper.appendChild(element("span", { className: "small", text: `${concerned.length} personne${concerned.length > 1 ? "s" : ""} · ${label}` }));
     return wrapper;
 }

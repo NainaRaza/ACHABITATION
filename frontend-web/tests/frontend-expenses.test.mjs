@@ -33,6 +33,25 @@ assert.deepEqual(preview.rows.find(row => row.kind === "custom").included.map(p 
 const globalExpense = { ...normalExpense, type: "GLOBAL", date: "2026-08-20" };
 assert.deepEqual(allocation.baseParticipantsForExpense(globalExpense, persons).map(p => p.id), ["alice", "bob"]);
 
+assert.equal(allocation.stayNightCount(persons[0]), 14);
+assert.equal(allocation.stayNightCount(persons[1]), 4);
+const stayExpense = { ...normalExpense, type: "STAY", date: "2026-08-20" };
+const stayPreview = allocation.buildAllocationPreview(stayExpense, persons, { hasCustomConstraint });
+assert.deepEqual(stayPreview.baseParticipants.map(p => p.id), ["alice", "bob"]);
+assert.match(stayPreview.helpText, /RAV × nuitées/);
+
+const sameDayPerson = { id: "eve", name: "Eve", active: true, weightMode: "AVERAGE", livingRest: 0, presencePeriods: [{ startDate: "2026-08-03", endDate: "2026-08-03" }] };
+assert.equal(allocation.stayNightCount(sameDayPerson), 0);
+assert.deepEqual(allocation.baseParticipantsForExpense(stayExpense, [...persons, sameDayPerson]).map(p => p.id), ["alice", "bob"]);
+const advancedStayPreview = allocation.buildAllocationPreview(
+  { ...stayExpense, advancedMode: true, manualParticipantIds: ["alice", "eve"] },
+  [...persons, sameDayPerson],
+  { hasCustomConstraint }
+);
+assert.deepEqual(advancedStayPreview.rows[0].included.map(p => p.id), ["alice"]);
+assert.deepEqual(advancedStayPreview.rows[0].excluded.map(p => p.id), ["eve"]);
+assert.match(advancedStayPreview.warnings.join(" "), /sans nuitée/);
+
 const advancedExpense = { ...normalExpense, advancedMode: true, manualParticipantIds: ["bob"] };
 const advancedPreview = allocation.buildAllocationPreview(advancedExpense, persons, { hasCustomConstraint });
 assert.equal(advancedPreview.rows.length, 1);

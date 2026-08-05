@@ -28,4 +28,21 @@ class ParsingTest {
         assertEquals(1, parsed.size)
         assertEquals(12.5, parsed["Vegan"]!!, 0.0001)
     }
+
+    @Test
+    fun stay_expense_helpers_compute_nights_and_labels() {
+        val person = PersonResponse(
+            id = "p1",
+            name = "Sofia",
+            presencePeriods = listOf(
+                PresencePeriodResponse("2026-08-01", "2026-08-06"),
+                PresencePeriodResponse("2026-08-10", "2026-08-12")
+            )
+        )
+
+        assertEquals(7L, stayNightCount(person))
+        assertEquals("Dépense de séjour", expenseTypeLabel("STAY"))
+        assertEquals(true, isPersonPresentOn(person, "2026-08-11"))
+        assertEquals(false, isPersonPresentOn(person, "2026-08-08"))
+    }
 }

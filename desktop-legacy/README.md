@@ -1,49 +1,7 @@
-# ACHABITATION Desktop Legacy
+# Client desktop legacy
 
-Ce dossier contient le client Java Swing legacy. Il sert de référence fonctionnelle locale et ne constitue pas l’architecture cible.
+Application Java Swing historique conservée comme référence fonctionnelle. Elle n'est pas le client principal et ne couvre pas toutes les capacités du backend moderne.
 
-Architecture active :
+Lancement : `run.sh` ou `run.bat`.
 
-```text
-frontend-web      → backend-api → base de données
-mobile-android    → backend-api → base de données
-mobile-ios        → backend-api → base de données
-```
-
-## Lancement
-
-Sous Windows :
-
-```bat
-run.bat
-```
-
-Sous Linux/macOS :
-
-```bash
-./run.sh
-```
-
-Lancement manuel :
-
-```bash
-javac -encoding UTF-8 -d out src/com/vacances/ravtricount/*.java
-java -cp out com.vacances.ravtricount.Main
-```
-
-## Fonctionnalités couvertes
-
-- gestion locale des personnes ;
-- saisie du RAV simple ou avancé ;
-- poids moyen ;
-- contraintes végétarien et sans alcool ;
-- dates de présence ;
-- dépenses normales, globales et avancées ;
-- résumé des soldes et remboursements ;
-- sauvegarde locale dans `rav-tricount-data.ser`.
-
-## Limites
-
-Ce client ne couvre pas les fonctionnalités de l’architecture actuelle : comptes, authentification serveur, voyages multiples côté serveur, invitations, rôles, profil utilisateur central, contraintes personnalisées déclarées au niveau du voyage, confidentialité du RAV, audit logs, exports CSV backend et clients web/Android.
-
-Les règles métier à jour sont dans `backend-api/src/main/java/fr/achabitation/domain` et dans `docs/SPECIFICATION_FONCTIONNELLE_TECHNIQUE.md`.
+Statut et limites : [Desktop legacy et iOS](../docs/19_DESKTOP_LEGACY_IOS.md).

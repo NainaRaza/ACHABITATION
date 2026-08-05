@@ -26,6 +26,21 @@ export function isPersonPresentOn(person, date) {
     );
 }
 
+/**
+ * Calcule le nombre de nuitées d'une personne à partir de ses périodes de présence.
+ * Une période du 1er au 2 août compte pour une nuitée.
+ * @param {Person} person
+ */
+export function stayNightCount(person) {
+    return (person?.presencePeriods || []).reduce((total, period) => {
+        if (!period?.startDate || !period?.endDate) return total;
+        const start = Date.parse(`${period.startDate}T00:00:00Z`);
+        const end = Date.parse(`${period.endDate}T00:00:00Z`);
+        if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return total;
+        return total + Math.floor((end - start) / 86_400_000);
+    }, 0);
+}
+
 /** @param {Person[]} persons @returns {Person[]} */
 export function uniquePersons(persons) {
     const seen = new Set();
@@ -74,11 +89,13 @@ export function baseParticipantsForExpense(expense, persons = []) {
     const eligible = eligiblePersons(persons);
     if (expense?.advancedMode) {
         const selectedIds = new Set(expense.manualParticipantIds || []);
-        return eligible.filter(person => selectedIds.has(person.id));
+        return eligible
+            .filter(person => selectedIds.has(person.id))
+            .filter(person => expense?.type !== "STAY" || stayNightCount(person) > 0);
     }
-    return expense?.type === "GLOBAL"
-        ? eligible
-        : eligible.filter(person => isPersonPresentOn(person, expense?.date));
+    if (expense?.type === "GLOBAL") return eligible;
+    if (expense?.type === "STAY") return eligible.filter(person => stayNightCount(person) > 0);
+    return eligible.filter(person => isPersonPresentOn(person, expense?.date));
 }
 
 /** @param {Person} person @param {string} constraintName @param {undefined | ((person: Person, constraintName: string) => boolean)} hasCustomConstraint */
@@ -96,14 +113,21 @@ export function buildAllocationPreview(expense, persons = [], helpers = {}) {
     const { total, meat, alcohol, customEntries, specialisedTotal, general } = splitExpenseAmounts(expense);
     const rows = [];
 
+    let selectedWithoutNights = [];
     if (expense?.advancedMode) {
+        const selectedIds = new Set(expense.manualParticipantIds || []);
+        if (expense?.type === "STAY") {
+            selectedWithoutNights = eligiblePersons(persons)
+                .filter(person => selectedIds.has(person.id))
+                .filter(person => stayNightCount(person) <= 0);
+        }
         if (total > 0) {
             rows.push({
                 kind: "manual",
                 label: "Répartition manuelle",
                 amount: total,
                 included: baseParticipants,
-                excluded: []
+                excluded: selectedWithoutNights
             });
         }
     } else {
@@ -138,15 +162,27 @@ export function buildAllocationPreview(expense, persons = [], helpers = {}) {
     }
 
     const warnings = [];
-    if (expense?.advancedMode && !baseParticipants.length) warnings.push("Mode avancé actif : aucune personne cochée.");
+    if (expense?.advancedMode && !baseParticipants.length) {
+        warnings.push(expense?.type === "STAY"
+            ? "Mode avancé actif : aucune personne cochée avec au moins une nuitée."
+            : "Mode avancé actif : aucune personne cochée.");
+    }
+    if (selectedWithoutNights.length) {
+        warnings.push(`${selectedWithoutNights.length} personne${selectedWithoutNights.length > 1 ? "s" : ""} sélectionnée${selectedWithoutNights.length > 1 ? "s" : ""} sans nuitée ne participe${selectedWithoutNights.length > 1 ? "nt" : ""} pas à la dépense de séjour.`);
+    }
     if (!expense?.advancedMode && expense?.type === "NORMAL" && !baseParticipants.length) warnings.push("Aucune personne présente à cette date avec un RAV exploitable.");
+    if (!expense?.advancedMode && expense?.type === "STAY" && !baseParticipants.length) warnings.push("Aucune personne avec au moins une nuitée et un RAV exploitable.");
     if (!expense?.advancedMode && specialisedTotal > total) warnings.push("Les montants viande, alcool et contraintes dépassent le total saisi.");
 
-    const helpText = expense?.advancedMode
-        ? "Mode avancé : le total est réparti entre les personnes cochées, sans appliquer automatiquement les exclusions viande, alcool ou contraintes."
-        : expense?.type === "GLOBAL"
-            ? "Dépense globale : toutes les personnes éligibles sont prises en compte, puis les exclusions sont appliquées."
-            : "Datée : seules les personnes présentes à la date choisie sont prises en compte, puis les exclusions sont appliquées.";
+    const helpText = expense?.type === "STAY"
+        ? expense?.advancedMode
+            ? "Dépense de séjour en mode avancé : le total est réparti entre les personnes cochées selon RAV × nuitées, sans appliquer automatiquement les exclusions."
+            : "Dépense de séjour : les personnes ayant au moins une nuitée sont pondérées selon RAV × nuitées, puis les exclusions sont appliquées."
+        : expense?.advancedMode
+            ? "Mode avancé : le total est réparti entre les personnes cochées, sans appliquer automatiquement les exclusions viande, alcool ou contraintes."
+            : expense?.type === "GLOBAL"
+                ? "Dépense globale : toutes les personnes éligibles sont prises en compte, puis les exclusions sont appliquées."
+                : "Datée : seules les personnes présentes à la date choisie sont prises en compte, puis les exclusions sont appliquées.";
 
     return { baseParticipants, rows, warnings, helpText };
 }

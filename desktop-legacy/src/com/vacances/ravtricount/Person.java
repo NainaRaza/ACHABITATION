@@ -4,6 +4,7 @@ import java.io.Serializable;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -197,6 +198,13 @@ public class Person implements Serializable {
             return false;
         }
         return !date.isBefore(presenceStart) && !date.isAfter(presenceEnd);
+    }
+
+    public long getNightCount() {
+        if (presenceStart == null || presenceEnd == null) {
+            return 0L;
+        }
+        return Math.max(0L, ChronoUnit.DAYS.between(presenceStart, presenceEnd));
     }
 
     @Override

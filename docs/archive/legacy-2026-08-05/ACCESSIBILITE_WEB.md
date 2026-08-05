@@ -16,7 +16,8 @@ Objectif de production publique : audit WCAG 2.2 AA sur les parcours principaux.
 - ajout et modification d’une personne ;
 - ajout d’une contrainte personnalisée au voyage ;
 - création d’une dépense datée ;
-- création d’une dépense mutualisée voyage ;
+- création d’une dépense globale ;
+- création d’une dépense de séjour pondérée par RAV et nuitées ;
 - création d’une dépense avancée ;
 - consultation du résumé ;
 - gestion des invitations ;
