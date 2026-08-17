@@ -136,12 +136,14 @@ La date saisie sur une dépense de séjour est conservée pour l'historique mais
 
 ## 8. Mode avancé
 
-Le mode avancé distribue le **total complet** entre les identifiants sélectionnés. Il ne redécoupe pas le total selon les sous-montants viande/alcool/contraintes. Cette règle évite de combiner deux mécanismes de sélection concurrents.
+Le mode avancé correspond à une **sélection manuelle du groupe de base**. Il remplace uniquement la sélection automatique des participant·es ; il ne désactive pas les règles de contraintes.
 
-- NORMAL/GLOBAL avancé : sélection manuelle des personnes actives, pondération au RAV.
-- STAY avancé : sélection manuelle, exclusion des personnes à zéro nuitée, pondération `RAV × nuitées`.
+Une fois le groupe manuel constitué, la dépense est toujours découpée en part générale, viande, alcool et contraintes personnalisées. Chaque sous-montant est ensuite réparti uniquement entre les personnes sélectionnées qui restent éligibles à ce sous-montant.
 
-Une liste manuelle vide ou ne contenant aucune personne éligible provoque une erreur métier.
+- NORMAL/GLOBAL avancé : sélection manuelle des personnes actives, puis exclusions viande/alcool/contraintes et pondération au RAV.
+- STAY avancé : sélection manuelle, exclusion des personnes à zéro nuitée, puis exclusions viande/alcool/contraintes et pondération `RAV × nuitées`.
+
+Une liste manuelle vide ou ne contenant aucune personne éligible provoque une erreur métier. Un sous-montant positif sans personne éligible dans la sélection manuelle provoque également une erreur.
 
 ## 9. Répartition au centime
 

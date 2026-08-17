@@ -66,6 +66,6 @@ export function validateExpensePayload(payload) {
     if (!(Number(payload.totalAmount) > 0)) throw new Error("Le total de la dépense doit être positif.");
     if (!(Number(payload.exchangeRateToTripCurrency) > 0)) throw new Error("Le taux de change doit être strictement positif.");
     if (payload.advancedMode && !payload.manualParticipantIds?.length) {
-        throw new Error("En mode avancé, coche au moins une personne participante.");
+        throw new Error("En répartition manuelle, coche au moins une personne participante.");
     }
 }

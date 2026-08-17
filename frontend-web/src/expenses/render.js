@@ -133,10 +133,10 @@ export function renderConcernedPersons(expense, persons, helpers) {
 
     const label = expense.type === "STAY"
         ? expense.advancedMode
-            ? "Séjour · sélection manuelle · RAV × nuitées"
+            ? "Séjour · sélection manuelle · RAV × nuitées · contraintes appliquées"
             : "Séjour · RAV × nuitées · contraintes appliquées"
         : expense.advancedMode
-            ? "Mode avancé"
+            ? "Sélection manuelle · contraintes appliquées"
             : expense.type === "GLOBAL"
                 ? "Globale · contraintes appliquées"
                 : "Datée · présence / végé / alcool / contraintes";
@@ -177,7 +177,7 @@ export function renderExpensesTable(tbody, state, helpers) {
             ]),
             element("td", {}, [
                 badge(expenseTypeLabel(expense.type)),
-                expense.advancedMode ? badge("Avancé") : null
+                expense.advancedMode ? badge("Manuel") : null
             ]),
             element("td", {}, [renderConcernedPersons(expense, state.persons, { hasCustomConstraint: helpers.hasCustomConstraint })]),
             element("td", {}, [actions])

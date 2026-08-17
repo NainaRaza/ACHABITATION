@@ -251,6 +251,35 @@ class BalanceCalculatorTest {
     }
 
     @Test
+    void advancedExpenseAppliesMeatAlcoholAndCustomConstraintsWithinManualSelection() {
+        DomainPerson sofia = new DomainPerson(sofiaId, "Sofia", new BigDecimal("1000"), WeightMode.LIVING_REST, false, false, Set.of(), true, fullStay());
+        DomainPerson karim = new DomainPerson(karimId, "Karim", new BigDecimal("1000"), WeightMode.LIVING_REST, true, false, Set.of("Sans porc"), true, fullStay());
+        DomainPerson lina = new DomainPerson(linaId, "Lina", new BigDecimal("1000"), WeightMode.LIVING_REST, false, true, Set.of(), true, fullStay());
+        DomainExpense expense = new DomainExpense(
+                UUID.randomUUID(),
+                "Courses ciblées",
+                AUG_02,
+                sofiaId,
+                new BigDecimal("90"),
+                new BigDecimal("30"),
+                new BigDecimal("20"),
+                Map.of("Sans porc", new BigDecimal("30")),
+                ExpenseType.GLOBAL,
+                true,
+                Set.of(karimId, linaId),
+                "EUR",
+                BigDecimal.ONE
+        );
+
+        Map<UUID, BigDecimal> shares = calculator.calculateSharesForExpense(expense, List.of(sofia, karim, lina));
+
+        assertThat(shares.get(sofiaId)).isEqualByComparingTo("0.00");
+        assertThat(shares.get(karimId)).isEqualByComparingTo("25.00");
+        assertThat(shares.get(linaId)).isEqualByComparingTo("65.00");
+        assertThat(sum(shares)).isEqualByComparingTo("90.00");
+    }
+
+    @Test
     void expenseAmountsAreConvertedToTripCurrencyBeforeAllocation() {
         List<DomainPerson> persons = List.of(
                 person(sofiaId, "Sofia", "1000", WeightMode.LIVING_REST, false, false, true, fullStay()),
@@ -376,7 +405,27 @@ class BalanceCalculatorTest {
 
         assertThatThrownBy(() -> calculator.validateExpenseHasParticipants(expense, persons))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("mode avancé");
+                .hasMessageContaining("mode manuel");
+    }
+
+    @Test
+    void validationAppliesConstraintEligibilityInsideManualSelection() {
+        DomainPerson karim = new DomainPerson(karimId, "Karim", new BigDecimal("1000"), WeightMode.LIVING_REST, true, false, Set.of(), true, fullStay());
+        DomainExpense expense = expense("Barbecue ciblé", AUG_02, karimId, "30", "30", "0", ExpenseType.GLOBAL, true, Set.of(karimId), "EUR", "1");
+
+        assertThatThrownBy(() -> calculator.validateExpenseHasParticipants(expense, List.of(karim)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("part viande est positive");
+    }
+
+    @Test
+    void validationRejectsConstraintSubtotalsAboveTotalInManualMode() {
+        List<DomainPerson> persons = List.of(person(sofiaId, "Sofia", "1000", WeightMode.LIVING_REST, false, false, true, fullStay()));
+        DomainExpense expense = expense("Courses", AUG_02, sofiaId, "40", "30", "20", ExpenseType.GLOBAL, true, Set.of(sofiaId), "EUR", "1");
+
+        assertThatThrownBy(() -> calculator.validateExpenseHasParticipants(expense, persons))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("dépasse le total");
     }
 
     @Test

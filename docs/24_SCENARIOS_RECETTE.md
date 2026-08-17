@@ -106,9 +106,9 @@ Attendu : refus, aucune dépense persistée.
 
 ## R15 — Mode avancé GLOBAL
 
-Sélectionner uniquement Alice et Chloé pour 350 €.
+Sélectionner uniquement Alice et Chloé pour 350 €, avec au moins un sous-montant viande, alcool ou contrainte personnalisée.
 
-Le total complet est réparti entre elles ; les sous-montants contraints ne déclenchent pas une seconde sélection. Selon leurs poids effectifs à cet instant, vérifier le total 350 €.
+Attendu : seules Alice et Chloé constituent le groupe de base. Les sous-montants restent découpés normalement et excluent, dans ce groupe, les personnes végétariennes, sans alcool ou portant la contrainte correspondante. La somme finale des parts reste exactement 350 €.
 
 ## R16 — Mode avancé STAY avec zéro nuitée
 

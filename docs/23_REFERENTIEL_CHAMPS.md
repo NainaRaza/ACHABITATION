@@ -136,7 +136,7 @@ Les périodes d'une même personne ne se chevauchent pas. La présence à une da
 | `alcoholAmount` | décimal | >= 0 | sous-montant alcool |
 | `customConstraintAmounts` | map chaîne→décimal | max 50 | sous-montants par contrainte |
 | `type` | enum | `NORMAL`, `GLOBAL`, `STAY` | mode d'éligibilité |
-| `advancedMode` | booléen | | sélection manuelle du total |
+| `advancedMode` | booléen | | sélection manuelle du groupe de base ; les contraintes restent appliquées |
 | `manualParticipantIds` | ensemble UUID | max 200 | personnes avancées |
 | `currency` | chaîne | `[A-Z]{3}` | devise de saisie |
 | `exchangeRateToTripCurrency` | décimal | > 0, max 999999.99999999 | multiplicateur vers devise voyage |

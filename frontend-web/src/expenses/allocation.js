@@ -114,72 +114,61 @@ export function buildAllocationPreview(expense, persons = [], helpers = {}) {
     const rows = [];
 
     let selectedWithoutNights = [];
-    if (expense?.advancedMode) {
+    if (expense?.advancedMode && expense?.type === "STAY") {
         const selectedIds = new Set(expense.manualParticipantIds || []);
-        if (expense?.type === "STAY") {
-            selectedWithoutNights = eligiblePersons(persons)
-                .filter(person => selectedIds.has(person.id))
-                .filter(person => stayNightCount(person) <= 0);
-        }
-        if (total > 0) {
-            rows.push({
-                kind: "manual",
-                label: "Répartition manuelle",
-                amount: total,
-                included: baseParticipants,
-                excluded: selectedWithoutNights
-            });
-        }
-    } else {
-        if (general > 0) rows.push({ kind: "general", label: "Part commune", amount: general, included: baseParticipants, excluded: [] });
-        if (meat > 0) {
-            rows.push({
-                kind: "meat",
-                label: "Part viande",
-                amount: meat,
-                included: baseParticipants.filter(person => !person.vegetarian),
-                excluded: baseParticipants.filter(person => person.vegetarian)
-            });
-        }
-        if (alcohol > 0) {
-            rows.push({
-                kind: "alcohol",
-                label: "Part alcool",
-                amount: alcohol,
-                included: baseParticipants.filter(person => !person.noAlcohol),
-                excluded: baseParticipants.filter(person => person.noAlcohol)
-            });
-        }
-        customEntries.forEach(([constraintName, amount]) => {
-            rows.push({
-                kind: "custom",
-                label: constraintName,
-                amount,
-                included: baseParticipants.filter(person => !isExcludedByCustomConstraint(person, constraintName, helpers.hasCustomConstraint)),
-                excluded: baseParticipants.filter(person => isExcludedByCustomConstraint(person, constraintName, helpers.hasCustomConstraint))
-            });
+        selectedWithoutNights = eligiblePersons(persons)
+            .filter(person => selectedIds.has(person.id))
+            .filter(person => stayNightCount(person) <= 0);
+    }
+
+    if (general > 0) rows.push({ kind: "general", label: "Part commune", amount: general, included: baseParticipants, excluded: [] });
+    if (meat > 0) {
+        rows.push({
+            kind: "meat",
+            label: "Part viande",
+            amount: meat,
+            included: baseParticipants.filter(person => !person.vegetarian),
+            excluded: baseParticipants.filter(person => person.vegetarian)
         });
     }
+    if (alcohol > 0) {
+        rows.push({
+            kind: "alcohol",
+            label: "Part alcool",
+            amount: alcohol,
+            included: baseParticipants.filter(person => !person.noAlcohol),
+            excluded: baseParticipants.filter(person => person.noAlcohol)
+        });
+    }
+    customEntries.forEach(([constraintName, amount]) => {
+        rows.push({
+            kind: "custom",
+            label: constraintName,
+            amount,
+            included: baseParticipants.filter(person => !isExcludedByCustomConstraint(person, constraintName, helpers.hasCustomConstraint)),
+            excluded: baseParticipants.filter(person => isExcludedByCustomConstraint(person, constraintName, helpers.hasCustomConstraint))
+        });
+    });
 
     const warnings = [];
     if (expense?.advancedMode && !baseParticipants.length) {
         warnings.push(expense?.type === "STAY"
-            ? "Mode avancé actif : aucune personne cochée avec au moins une nuitée."
-            : "Mode avancé actif : aucune personne cochée.");
+            ? "Répartition manuelle active : aucune personne cochée avec au moins une nuitée."
+            : "Répartition manuelle active : aucune personne cochée.");
     }
     if (selectedWithoutNights.length) {
         warnings.push(`${selectedWithoutNights.length} personne${selectedWithoutNights.length > 1 ? "s" : ""} sélectionnée${selectedWithoutNights.length > 1 ? "s" : ""} sans nuitée ne participe${selectedWithoutNights.length > 1 ? "nt" : ""} pas à la dépense de séjour.`);
     }
     if (!expense?.advancedMode && expense?.type === "NORMAL" && !baseParticipants.length) warnings.push("Aucune personne présente à cette date avec un RAV exploitable.");
     if (!expense?.advancedMode && expense?.type === "STAY" && !baseParticipants.length) warnings.push("Aucune personne avec au moins une nuitée et un RAV exploitable.");
-    if (!expense?.advancedMode && specialisedTotal > total) warnings.push("Les montants viande, alcool et contraintes dépassent le total saisi.");
+    if (specialisedTotal > total) warnings.push("Les montants viande, alcool et contraintes dépassent le total saisi.");
 
     const helpText = expense?.type === "STAY"
         ? expense?.advancedMode
-            ? "Dépense de séjour en mode avancé : le total est réparti entre les personnes cochées selon RAV × nuitées, sans appliquer automatiquement les exclusions."
+            ? "Dépense de séjour en répartition manuelle : seules les personnes cochées avec au moins une nuitée sont prises en compte ; chaque sous-montant applique ensuite les exclusions, avec une pondération RAV × nuitées."
             : "Dépense de séjour : les personnes ayant au moins une nuitée sont pondérées selon RAV × nuitées, puis les exclusions sont appliquées."
         : expense?.advancedMode
-            ? "Mode avancé : le total est réparti entre les personnes cochées, sans appliquer automatiquement les exclusions viande, alcool ou contraintes."
+            ? "Répartition manuelle : les personnes cochées constituent le groupe de base ; les exclusions viande, alcool et contraintes personnalisées restent appliquées à leurs sous-montants."
             : expense?.type === "GLOBAL"
                 ? "Dépense globale : toutes les personnes éligibles sont prises en compte, puis les exclusions sont appliquées."
                 : "Datée : seules les personnes présentes à la date choisie sont prises en compte, puis les exclusions sont appliquées.";
@@ -195,8 +184,6 @@ export function buildAllocationPreview(expense, persons = [], helpers = {}) {
  */
 export function concernedPersonsForExpense(expense, persons = [], helpers = {}) {
     const baseParticipants = baseParticipantsForExpense(expense, persons);
-    if (expense?.advancedMode) return baseParticipants;
-
     const { meat, alcohol, customEntries, general } = splitExpenseAmounts(expense);
     const concerned = [];
     if (general > 0) concerned.push(...baseParticipants);

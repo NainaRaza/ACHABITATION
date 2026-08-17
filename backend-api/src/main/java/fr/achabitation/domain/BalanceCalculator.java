@@ -34,17 +34,6 @@ public class BalanceCalculator {
         ExpenseType expenseType = safeExpenseType(expense);
         boolean stayWeighted = expenseType == ExpenseType.STAY;
 
-        if (expense.advancedMode()) {
-            List<DomainPerson> manualParticipants = persons.stream()
-                    .filter(DomainPerson::active)
-                    .filter(p -> expense.manualParticipantIds() != null && expense.manualParticipantIds().contains(p.id()))
-                    .filter(this::canParticipateInAllocation)
-                    .filter(p -> !stayWeighted || hasPositiveNightCount(p))
-                    .toList();
-            addAllocation(shares, amountInTripCurrency(expense.totalAmount(), expense.exchangeRateToTripCurrency()), manualParticipants, stayWeighted);
-            return shares;
-        }
-
         BigDecimal rate = safeRate(expense.exchangeRateToTripCurrency());
         BigDecimal meat = amountInTripCurrency(expense.meatAmount(), rate);
         BigDecimal alcohol = amountInTripCurrency(expense.alcoholAmount(), rate);
@@ -56,12 +45,7 @@ public class BalanceCalculator {
             general = ZERO;
         }
 
-        List<DomainPerson> baseParticipants = persons.stream()
-                .filter(DomainPerson::active)
-                .filter(this::canParticipateInAllocation)
-                .filter(p -> expenseType != ExpenseType.NORMAL || p.isPresentOn(expense.date()))
-                .filter(p -> !stayWeighted || hasPositiveNightCount(p))
-                .toList();
+        List<DomainPerson> baseParticipants = baseParticipantsForExpense(expense, persons);
 
         List<DomainPerson> meatParticipants = baseParticipants.stream()
                 .filter(p -> !p.vegetarian())
@@ -168,20 +152,6 @@ public class BalanceCalculator {
         ExpenseType expenseType = safeExpenseType(expense);
         boolean stayWeighted = expenseType == ExpenseType.STAY;
 
-        if (expense.advancedMode()) {
-            List<DomainPerson> manualParticipants = eligibleActivePersons.stream()
-                    .filter(p -> expense.manualParticipantIds() != null && expense.manualParticipantIds().contains(p.id()))
-                    .filter(p -> !stayWeighted || hasPositiveNightCount(p))
-                    .toList();
-            if (manualParticipants.isEmpty()) {
-                if (stayWeighted) {
-                    throw new IllegalArgumentException("Dépense de séjour impossible : aucune personne active avec au moins une nuitée et un RAV positif ou en mode moyenne n'est sélectionnée en mode avancé.");
-                }
-                throw new IllegalArgumentException("Dépense impossible : aucune personne active avec un RAV positif ou en mode moyenne n'est sélectionnée en mode avancé.");
-            }
-            return;
-        }
-
         BigDecimal meat = safe(expense.meatAmount());
         BigDecimal alcohol = safe(expense.alcoholAmount());
         Map<String, BigDecimal> customAmounts = safeCustomAmounts(expense);
@@ -195,10 +165,13 @@ public class BalanceCalculator {
             general = ZERO;
         }
 
-        List<DomainPerson> baseParticipants = eligibleActivePersons.stream()
-                .filter(p -> expenseType != ExpenseType.NORMAL || p.isPresentOn(expense.date()))
-                .filter(p -> !stayWeighted || hasPositiveNightCount(p))
-                .toList();
+        List<DomainPerson> baseParticipants = baseParticipantsForExpense(expense, eligibleActivePersons);
+        if (expense.advancedMode() && baseParticipants.isEmpty()) {
+            if (stayWeighted) {
+                throw new IllegalArgumentException("Dépense de séjour impossible : aucune personne active avec au moins une nuitée et un RAV positif ou en mode moyenne n'est sélectionnée en mode manuel.");
+            }
+            throw new IllegalArgumentException("Dépense impossible : aucune personne active avec un RAV positif ou en mode moyenne n'est sélectionnée en mode manuel.");
+        }
         List<DomainPerson> meatParticipants = baseParticipants.stream().filter(p -> !p.vegetarian()).toList();
         List<DomainPerson> alcoholParticipants = baseParticipants.stream().filter(p -> !p.noAlcohol()).toList();
 
@@ -235,6 +208,25 @@ public class BalanceCalculator {
                     : expenseType == ExpenseType.GLOBAL ? "Dépense globale impossible : " : "Dépense impossible : ";
             throw new IllegalArgumentException(prefix + String.join(" ; ", blockingReasons) + ".");
         }
+    }
+
+
+    private List<DomainPerson> baseParticipantsForExpense(DomainExpense expense, List<DomainPerson> persons) {
+        if (expense == null || persons == null || persons.isEmpty()) {
+            return List.of();
+        }
+
+        ExpenseType expenseType = safeExpenseType(expense);
+        boolean stayWeighted = expenseType == ExpenseType.STAY;
+
+        return persons.stream()
+                .filter(DomainPerson::active)
+                .filter(this::canParticipateInAllocation)
+                .filter(person -> !expense.advancedMode()
+                        ? expenseType != ExpenseType.NORMAL || person.isPresentOn(expense.date())
+                        : expense.manualParticipantIds() != null && expense.manualParticipantIds().contains(person.id()))
+                .filter(person -> !stayWeighted || hasPositiveNightCount(person))
+                .toList();
     }
 
 

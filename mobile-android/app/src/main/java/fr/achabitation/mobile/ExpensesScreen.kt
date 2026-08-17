@@ -223,6 +223,7 @@ fun ExpenseEditor(expense: ExpenseResponse?, vm: MainViewModel, onDone: () -> Un
                 )
                 ExpenseStep.Options -> ExpenseOptionsStep(
                     type = type,
+                    advanced = advanced,
                     meat = meat,
                     onMeat = { meat = it },
                     alcohol = alcohol,
@@ -416,6 +417,7 @@ fun ExpenseSplitStep(
 @Composable
 fun ExpenseOptionsStep(
     type: String,
+    advanced: Boolean,
     meat: String,
     onMeat: (String) -> Unit,
     alcohol: String,
@@ -428,7 +430,15 @@ fun ExpenseOptionsStep(
     val constraintNames = trip.customConstraints.toList().sortedWith(String.CASE_INSENSITIVE_ORDER)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Montants par contrainte", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        if (type == "STAY") {
+        if (advanced) {
+            Text(
+                if (type == "STAY")
+                    "Les personnes cochées forment le groupe de base. Les exclusions viande, alcool et contraintes restent appliquées, avec une pondération RAV × nuitées."
+                else
+                    "Les personnes cochées forment le groupe de base. Les exclusions viande, alcool et contraintes restent appliquées aux sous-montants.",
+                style = MaterialTheme.typography.bodySmall
+            )
+        } else if (type == "STAY") {
             Text("Chaque part est pondérée par le reste à vivre et le nombre de nuitées, puis les exclusions sont appliquées.", style = MaterialTheme.typography.bodySmall)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

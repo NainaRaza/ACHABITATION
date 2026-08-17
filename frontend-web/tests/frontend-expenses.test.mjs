@@ -48,21 +48,27 @@ const advancedStayPreview = allocation.buildAllocationPreview(
   [...persons, sameDayPerson],
   { hasCustomConstraint }
 );
-assert.deepEqual(advancedStayPreview.rows[0].included.map(p => p.id), ["alice"]);
-assert.deepEqual(advancedStayPreview.rows[0].excluded.map(p => p.id), ["eve"]);
+assert.deepEqual(advancedStayPreview.baseParticipants.map(p => p.id), ["alice"]);
+assert.deepEqual(advancedStayPreview.rows.find(row => row.kind === "general").included.map(p => p.id), ["alice"]);
 assert.match(advancedStayPreview.warnings.join(" "), /sans nuitée/);
+assert.match(advancedStayPreview.helpText, /exclusions/i);
 
 const advancedExpense = { ...normalExpense, advancedMode: true, manualParticipantIds: ["bob"] };
 const advancedPreview = allocation.buildAllocationPreview(advancedExpense, persons, { hasCustomConstraint });
-assert.equal(advancedPreview.rows.length, 1);
-assert.equal(advancedPreview.rows[0].kind, "manual");
-assert.deepEqual(advancedPreview.rows[0].included.map(p => p.id), ["bob"]);
+assert.equal(advancedPreview.rows.length, 4);
+assert.deepEqual(advancedPreview.rows.find(row => row.kind === "general").included.map(p => p.id), ["bob"]);
+assert.deepEqual(advancedPreview.rows.find(row => row.kind === "meat").included.map(p => p.id), []);
+assert.deepEqual(advancedPreview.rows.find(row => row.kind === "meat").excluded.map(p => p.id), ["bob"]);
+assert.deepEqual(advancedPreview.rows.find(row => row.kind === "alcohol").included.map(p => p.id), []);
+assert.deepEqual(advancedPreview.rows.find(row => row.kind === "custom").included.map(p => p.id), []);
+assert.match(advancedPreview.helpText, /restent appliquées/i);
+assert.deepEqual(allocation.concernedPersonsForExpense(advancedExpense, persons, { hasCustomConstraint }).map(p => p.id), ["bob"]);
 
 assert.equal(form.defaultExpenseDate({ startDate: "2026-08-10", endDate: "2026-08-20" }, () => "2026-08-01"), "2026-08-10");
 assert.equal(form.defaultExpenseDate({ startDate: "2026-08-10", endDate: "2026-08-20" }, () => "2026-08-25"), "2026-08-20");
 assert.equal(form.defaultExpenseDate({ startDate: "2026-08-10", endDate: "2026-08-20" }, () => "2026-08-12"), "2026-08-12");
 
 assert.throws(() => form.validateExpensePayload({ title: "", date: "2026-08-01", payerPersonId: "p", totalAmount: 10, exchangeRateToTripCurrency: 1 }), /titre/i);
-assert.throws(() => form.validateExpensePayload({ title: "A", date: "2026-08-01", payerPersonId: "p", totalAmount: 10, exchangeRateToTripCurrency: 1, advancedMode: true, manualParticipantIds: [] }), /mode avancé/i);
+assert.throws(() => form.validateExpensePayload({ title: "A", date: "2026-08-01", payerPersonId: "p", totalAmount: 10, exchangeRateToTripCurrency: 1, advancedMode: true, manualParticipantIds: [] }), /répartition manuelle/i);
 
 console.log("Frontend expense domain tests OK");

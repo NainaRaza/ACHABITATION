@@ -129,7 +129,7 @@ Le coût est réparti entre les personnes actives ayant au moins une nuitée. Le
 
 ### Mode avancé
 
-Le créateur choisit manuellement les personnes concernées. Le total entier est distribué sur ce sous-ensemble. Pour une dépense de séjour, les nuitées continuent de pondérer la répartition et les personnes sans nuitée sont exclues.
+Le créateur choisit manuellement les personnes constituant le groupe de base. Les sous-montants viande, alcool et contraintes personnalisées continuent ensuite d'exclure les personnes concernées à l'intérieur de ce groupe. Pour une dépense de séjour, les nuitées continuent de pondérer la répartition et les personnes sans nuitée sont exclues.
 
 ## 6. Soldes et remboursements
 
